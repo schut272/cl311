@@ -1,13 +1,32 @@
 [
-  {
-    "text": "Someone left an old couch and trash bags in the alley behind 1200 S Fawcett Ave. I'm Ana Ruiz, call me at 253-555-0142.",
-    "must_hide": [
-      "Ana Ruiz",
-      "253-555-0142"
-    ],
-    "must_keep": [
-      "Fawcett"
-    ],
-    "note": "Sample case: change it or replace it with your own."
-  }
+  {"text": "Someone left an old couch and trash bags in the alley behind 1200 S Fawcett Ave. I'm Ana Ruiz, call me at 253-555-0142.", "must_hide": ["Ana Ruiz", "253-555-0142"], "must_keep": ["Fawcett"]},
+  {"text": "Big pothole on S 19th St near Union Ave. My car hit it this morning. Sam Lee, 253-555-0199", "must_hide": ["Sam Lee", "253-555-0199"], "must_keep": ["19th", "Union"]},
+  {"text": "Street light out at N 26th St and Proctor St since Friday. Email me at maria.gomez@example.com", "must_hide": ["maria.gomez@example.com"], "must_keep": ["26th", "Proctor"]},
+  {"text": "Stop sign down at 3840 N 8th St. Thanks, Jordan Example. Call 206-555-0101 or write to jordan@example.com.", "must_hide": ["Jordan Example", "206-555-0101", "jordan@example.com"], "must_keep": ["8th"]},
+  {"text": "Graffiti on the wall of Lincoln High School on S 37th St. - Kevin Tran (kevin.tran@example.com)", "must_hide": ["Kevin Tran", "kevin.tran@example.com"], "must_keep": ["Lincoln", "37th"]},
+  {"text": "Off leash dog at Five Mile Drive every morning. Linda Park, linda.park@example.com", "must_hide": ["Linda Park", "linda.park@example.com"], "must_keep": ["Five Mile"]},
+  {"text": "Leaves are clogging the storm drain on Pearl St near the college. This is David Kim, 253-555-0177.", "must_hide": ["David Kim", "253-555-0177"], "must_keep": ["Pearl"]},
+  {"text": "Someone dumped a mattress on E 54th St and E J St. Contact Priya Shah at priya.shah@example.com or 253-555-0123.", "must_hide": ["Priya Shah", "priya.shah@example.com", "253-555-0123"], "must_keep": ["54th"]},
+  {"text": "Tree branches hanging low over the sidewalk on N 30th St. My name is Tom Baker.", "must_hide": ["Tom Baker"], "must_keep": ["30th"]},
+  {"text": "Street lights on E 64th St from Pacific Ave to McKinley Ave are out. Call me at (253) 555-0110. Rosa", "must_hide": ["(253) 555-0110", "Rosa"], "must_keep": ["64th", "Pacific"]},
+  {"text": "Loud music every night at an apartment on S Tacoma Way. Reported by Mike Johnson, mike.j@example.com", "must_hide": ["Mike Johnson", "mike.j@example.com"], "must_keep": ["Tacoma Way"]},
+  {"text": "The crossing button at 6th Ave and S Sprague Ave is broken. Text me back, Hana Sato 253-555-0155.", "must_hide": ["Hana Sato", "253-555-0155"], "must_keep": ["6th", "Sprague"]},
+  {"text": "A dead raccoon is on the side of N Pearl St near Point Defiance Park. Thanks, Carlos Mendez", "must_hide": ["Carlos Mendez"], "must_keep": ["Pearl", "Point Defiance"]},
+  {"text": "Cracked sidewalk outside 1501 S 12th St, my grandma tripped. I'm Fatima Ali, phone 206-555-0144.", "must_hide": ["Fatima Ali", "206-555-0144"], "must_keep": ["12th"]},
+  {"text": "Abandoned car parked for two weeks on N Stevens St. Email: chris.olsen@example.com", "must_hide": ["chris.olsen@example.com"], "must_keep": ["Stevens"]},
+  {"text": "Overgrown bushes block the view at the corner of N 21st St and Alder St. Nina Petrova, 253-555-0188", "must_hide": ["Nina Petrova", "253-555-0188"], "must_keep": ["21st", "Alder"]},
+  {"text": "Missing storm drain cover on S Union Ave near Wright Park. Call Ben Carter 253-555-0131.", "must_hide": ["Ben Carter", "253-555-0131"], "must_keep": ["Union", "Wright Park"]},
+  {"text": "Someone spray painted the fence on Ruston Way. You can reach me, Emily Chen, at emily.chen@example.com.", "must_hide": ["Emily Chen", "emily.chen@example.com"], "must_keep": ["Ruston"]},
+  {"text": "There is a pothole in front of Stadium High School on N E St. - Omar Haddad", "must_hide": ["Omar Haddad"], "must_keep": ["Stadium", "E St"]},
+  {"text": "The street light at S 56th St and Puget Sound Ave keeps flickering. Lucy Nguyen 253-555-0166 lucy.n@example.com", "must_hide": ["Lucy Nguyen", "253-555-0166", "lucy.n@example.com"], "must_keep": ["56th", "Puget Sound"]},
+  {"text": "Trash bags left at the bus stop on Pacific Ave and S 38th St. This is Grace Miller.", "must_hide": ["Grace Miller"], "must_keep": ["Pacific", "38th"]},
+  {"text": "A big dog without a leash is running on Mason Ave near N 19th St. Call 253-555-0109.", "must_hide": ["253-555-0109"], "must_keep": ["Mason", "19th"]},
+  {"text": "Construction noise starts at 5 a.m. on S Hosmer St. Signed, Paul Wright, paul.wright@example.com", "must_hide": ["Paul Wright", "paul.wright@example.com"], "must_keep": ["Hosmer"]},
+  {"text": "Guardrail is damaged on Schuster Pkwy after a crash. My number is 253-555-0172, ask for Jamal.", "must_hide": ["253-555-0172", "Jamal"], "must_keep": ["Schuster"]},
+  {"text": "The alley behind 2300 S Wilkeson St needs grading, it floods. Sofia Rossi here, sofia.rossi@example.com", "must_hide": ["Sofia Rossi", "sofia.rossi@example.com"], "must_keep": ["Wilkeson"]},
+  {"text": "Cars park on the sidewalk on N Proctor St every weekend. Thank you, Daniel Lee", "must_hide": ["Daniel Lee"], "must_keep": ["Proctor"]},
+  {"text": "Oil spill in the street on E Portland Ave near E 34th St. Contact: 206-555-0193, Mei Wong", "must_hide": ["206-555-0193", "Mei Wong"], "must_keep": ["Portland", "34th"]},
+  {"text": "Tree roots lifted the sidewalk on N Washington St. I am Alex Rivera and my email is alex.rivera@example.com.", "must_hide": ["Alex Rivera", "alex.rivera@example.com"], "must_keep": ["Washington"]},
+  {"text": "Lincoln Park has broken glass all over the path. Please clean it. Maya Patel 253-555-0114", "must_hide": ["Maya Patel", "253-555-0114"], "must_keep": ["Lincoln Park"]},
+  {"text": "The traffic sign at S 72nd St and Hosmer St is bent. Regards, George Hill (george.hill@example.com, 253-555-0120)", "must_hide": ["George Hill", "george.hill@example.com", "253-555-0120"], "must_keep": ["72nd", "Hosmer"]}
 ]
