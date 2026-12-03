@@ -1,0 +1,405 @@
+[
+  {
+    "name": "reworded pothole days later",
+    "report": "There's a hole in the road at 19th and Union wrecking tyres three days later.",
+    "team": "public_works",
+    "location": "19th and Union",
+    "tickets": [
+      {
+        "id": "T-0001",
+        "text": "A pothole on S 19th St near Union Ave.",
+        "location": "S 19th St near Union Ave",
+        "team": "public_works",
+        "status": "open"
+      },
+      {
+        "id": "T-0002",
+        "text": "Street lights on E 64th St near Pacific Ave are out.",
+        "location": "E 64th St near Pacific Ave",
+        "team": "public_works",
+        "status": "open"
+      }
+    ],
+    "expected": "T-0001"
+  },
+  {
+    "name": "street light paraphrase",
+    "report": "The lamps at East 64th Street near Pacific Avenue are still dark.",
+    "team": "public_works",
+    "location": "East 64th Street near Pacific Avenue",
+    "tickets": [
+      {
+        "id": "T-0001",
+        "text": "A pothole on S 19th St near Union Ave.",
+        "location": "S 19th St near Union Ave",
+        "team": "public_works",
+        "status": "open"
+      },
+      {
+        "id": "T-0002",
+        "text": "Street lights on E 64th St near Pacific Ave are out.",
+        "location": "E 64th St near Pacific Ave",
+        "team": "public_works",
+        "status": "open"
+      }
+    ],
+    "expected": "T-0002"
+  },
+  {
+    "name": "same place different problem",
+    "report": "The stop sign at S 19th St near Union Ave is down.",
+    "team": "public_works",
+    "location": "S 19th St near Union Ave",
+    "tickets": [
+      {
+        "id": "T-0001",
+        "text": "A pothole on S 19th St near Union Ave.",
+        "location": "S 19th St near Union Ave",
+        "team": "public_works",
+        "status": "open"
+      },
+      {
+        "id": "T-0002",
+        "text": "Street lights on E 64th St near Pacific Ave are out.",
+        "location": "E 64th St near Pacific Ave",
+        "team": "public_works",
+        "status": "open"
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "same street different intersection",
+    "report": "Pothole at S 19th St and Stevens St.",
+    "team": "public_works",
+    "location": "S 19th St and Stevens St",
+    "tickets": [
+      {
+        "id": "T-0001",
+        "text": "A pothole on S 19th St near Union Ave.",
+        "location": "S 19th St near Union Ave",
+        "team": "public_works",
+        "status": "open"
+      },
+      {
+        "id": "T-0002",
+        "text": "Street lights on E 64th St near Pacific Ave are out.",
+        "location": "E 64th St near Pacific Ave",
+        "team": "public_works",
+        "status": "open"
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "different compass direction",
+    "report": "Pothole on N 19th St near Union Ave.",
+    "team": "public_works",
+    "location": "N 19th St near Union Ave",
+    "tickets": [
+      {
+        "id": "T-0001",
+        "text": "A pothole on S 19th St near Union Ave.",
+        "location": "S 19th St near Union Ave",
+        "team": "public_works",
+        "status": "open"
+      },
+      {
+        "id": "T-0002",
+        "text": "Street lights on E 64th St near Pacific Ave are out.",
+        "location": "E 64th St near Pacific Ave",
+        "team": "public_works",
+        "status": "open"
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "unknown place",
+    "report": "The light outside my house is out.",
+    "team": "public_works",
+    "location": null,
+    "tickets": [
+      {
+        "id": "T-0001",
+        "text": "A pothole on S 19th St near Union Ave.",
+        "location": "S 19th St near Union Ave",
+        "team": "public_works",
+        "status": "open"
+      },
+      {
+        "id": "T-0002",
+        "text": "Street lights on E 64th St near Pacific Ave are out.",
+        "location": "E 64th St near Pacific Ave",
+        "team": "public_works",
+        "status": "open"
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "unrelated street",
+    "report": "A pothole on Pearl St.",
+    "team": "public_works",
+    "location": "Pearl St",
+    "tickets": [
+      {
+        "id": "T-0001",
+        "text": "A pothole on S 19th St near Union Ave.",
+        "location": "S 19th St near Union Ave",
+        "team": "public_works",
+        "status": "open"
+      },
+      {
+        "id": "T-0002",
+        "text": "Street lights on E 64th St near Pacific Ave are out.",
+        "location": "E 64th St near Pacific Ave",
+        "team": "public_works",
+        "status": "open"
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "closed problem",
+    "report": "A pothole on S 19th St near Union Ave.",
+    "team": "public_works",
+    "location": "S 19th St near Union Ave",
+    "tickets": [
+      {
+        "id": "T-0001",
+        "text": "A pothole on S 19th St near Union Ave.",
+        "location": "S 19th St near Union Ave",
+        "team": "public_works",
+        "status": "closed"
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "different department",
+    "report": "A pothole on S 19th St near Union Ave.",
+    "team": "animal_control",
+    "location": "S 19th St near Union Ave",
+    "tickets": [
+      {
+        "id": "T-0001",
+        "text": "A pothole on S 19th St near Union Ave.",
+        "location": "S 19th St near Union Ave",
+        "team": "public_works",
+        "status": "open"
+      },
+      {
+        "id": "T-0002",
+        "text": "Street lights on E 64th St near Pacific Ave are out.",
+        "location": "E 64th St near Pacific Ave",
+        "team": "public_works",
+        "status": "open"
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "empty list",
+    "report": "A pothole on S 19th St near Union Ave.",
+    "team": "public_works",
+    "location": "S 19th St near Union Ave",
+    "tickets": [],
+    "expected": null
+  },
+  {
+    "name": "choose second eligible ticket",
+    "report": "The lamp at S 19th and Union is out.",
+    "team": "public_works",
+    "location": "S 19th and Union",
+    "tickets": [
+      {
+        "id": "T-0001",
+        "text": "A pothole on S 19th St near Union Ave.",
+        "location": "S 19th St near Union Ave",
+        "team": "public_works",
+        "status": "open"
+      },
+      {
+        "id": "T-0003",
+        "text": "The street light at S 19th St near Union Ave is broken.",
+        "location": "S 19th St near Union Ave",
+        "team": "public_works",
+        "status": "open"
+      }
+    ],
+    "expected": "T-0003"
+  },
+  {
+    "name": "Spanish same issue",
+    "report": "La luz de la calle en E 64th St cerca de Pacific Ave no funciona.",
+    "team": "public_works",
+    "location": "E 64th St near Pacific Ave",
+    "tickets": [
+      {
+        "id": "T-0001",
+        "text": "A pothole on S 19th St near Union Ave.",
+        "location": "S 19th St near Union Ave",
+        "team": "public_works",
+        "status": "open"
+      },
+      {
+        "id": "T-0002",
+        "text": "Street lights on E 64th St near Pacific Ave are out.",
+        "location": "E 64th St near Pacific Ave",
+        "team": "public_works",
+        "status": "open"
+      }
+    ],
+    "expected": "T-0002"
+  },
+  {
+    "name": "Vietnamese same issue",
+    "report": "Đèn đường trên E 64th St gần Pacific Ave bị tắt mấy ngày nay rồi.",
+    "team": "public_works",
+    "location": "E 64th St near Pacific Ave",
+    "tickets": [
+      {
+        "id": "T-0001",
+        "text": "A pothole on S 19th St near Union Ave.",
+        "location": "S 19th St near Union Ave",
+        "team": "public_works",
+        "status": "open"
+      },
+      {
+        "id": "T-0002",
+        "text": "Street lights on E 64th St near Pacific Ave are out.",
+        "location": "E 64th St near Pacific Ave",
+        "team": "public_works",
+        "status": "open"
+      }
+    ],
+    "expected": "T-0002"
+  },
+  {
+    "name": "shared number different street",
+    "report": "Pothole at N 19th St and Pearl St.",
+    "team": "public_works",
+    "location": "N 19th St and Pearl St",
+    "tickets": [
+      {
+        "id": "T-0001",
+        "text": "A pothole on S 19th St near Union Ave.",
+        "location": "S 19th St near Union Ave",
+        "team": "public_works",
+        "status": "open"
+      },
+      {
+        "id": "T-0002",
+        "text": "Street lights on E 64th St near Pacific Ave are out.",
+        "location": "E 64th St near Pacific Ave",
+        "team": "public_works",
+        "status": "open"
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "different house numbers",
+    "report": "Broken sidewalk at 922 Cedar St.",
+    "team": "public_works",
+    "location": "922 Cedar St",
+    "tickets": [
+      {
+        "id": "T-0004",
+        "text": "Broken sidewalk at 120 Cedar St.",
+        "location": "120 Cedar St",
+        "team": "public_works",
+        "status": "open"
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "same named landmark",
+    "report": "There is still a sofa dumped at the north entrance of Wright Park.",
+    "team": "environmental_services",
+    "location": "north entrance of Wright Park",
+    "tickets": [
+      {
+        "id": "T-0005",
+        "text": "Someone dumped a couch at the north entrance of Wright Park.",
+        "location": "north entrance of Wright Park",
+        "team": "environmental_services",
+        "status": "open"
+      }
+    ],
+    "expected": "T-0005"
+  },
+  {
+    "name": "different object at landmark",
+    "report": "An overflowing bin at the north entrance of Wright Park.",
+    "team": "environmental_services",
+    "location": "north entrance of Wright Park",
+    "tickets": [
+      {
+        "id": "T-0005",
+        "text": "Someone dumped a couch at the north entrance of Wright Park.",
+        "location": "north entrance of Wright Park",
+        "team": "environmental_services",
+        "status": "open"
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "street segment includes endpoint",
+    "report": "The lights on 64th near Pacific are still out.",
+    "team": "public_works",
+    "location": "64th near Pacific",
+    "tickets": [
+      {
+        "id": "T-0006",
+        "text": "Street lights on 64th from Pacific to McKinley are out.",
+        "location": "64th from Pacific to McKinley",
+        "team": "public_works",
+        "status": "open"
+      }
+    ],
+    "expected": "T-0006"
+  },
+  {
+    "name": "old ticket unknown location",
+    "report": "Pothole at S 19th and Union.",
+    "team": "public_works",
+    "location": "S 19th and Union",
+    "tickets": [
+      {
+        "id": "T-0001",
+        "text": "A pothole on S 19th St near Union Ave.",
+        "location": null,
+        "team": "public_works",
+        "status": "open"
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "ambiguous location between two tickets",
+    "report": "A pothole on S 19th St.",
+    "team": "public_works",
+    "location": "S 19th St",
+    "tickets": [
+      {
+        "id": "T-0001",
+        "text": "A pothole on S 19th St near Union Ave.",
+        "location": "S 19th St near Union Ave",
+        "team": "public_works",
+        "status": "open"
+      },
+      {
+        "id": "T-0007",
+        "text": "Pothole on S 19th St at Stevens St.",
+        "location": "S 19th St at Stevens St",
+        "team": "public_works",
+        "status": "open"
+      }
+    ],
+    "expected": null
+  }
+]

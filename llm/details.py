@@ -15,6 +15,7 @@ Output (dict):
 Raises ValueError if the LLM's answer can't be used.
 Test it: python3 llm/details.py      Score it: python3 score.py details
 """
+import re
 import ollama
 
 if __package__:
@@ -95,6 +96,17 @@ def extract_details(report):
                 errors.append("crew_needs must be a nonempty string.")
 
         if not errors:
+            when = answer["when"]
+            if when is not None and not re.search(
+                    r"\b(today|yesterday|tomorrow|tonight|morning|afternoon|evening|night|"
+                    r"now|noon|midnight|dawn|dusk|lunchtime|weekend|season|spring|summer|autumn|fall|winter|"
+                    r"monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
+                    r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
+                    r"aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|"
+                    r"seconds?|minutes?|hours?|days?|weeks?|months?|years?|ago|recently|currently|"
+                    r"am|pm)\b|\b\d{1,2}[:/-]\d{1,2}|\b(?:19|20)\d{2}\b|\b[ap]\.m\.",
+                    when, re.IGNORECASE):
+                answer["when"] = None
             return {"location": answer["location"], "when": answer["when"],
                     "crew_needs": answer["crew_needs"].strip()}
 
