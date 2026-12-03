@@ -54,6 +54,15 @@ context = """Rules:
 
 - Preserve ticket numbers, phone numbers, email addresses, and personal names exactly as written.
 
+- Keep these city team names in English, exactly as written, like street names: Public Works,
+  Environmental Services, Planning & Development Services, Animal Control, Tacoma Police Department,
+  Tacoma FIRST 311.
+
+- Keep dates such as 2026-12-15 exactly as written. Do not change their format.
+
+- "Estimated completion time" (a number of business days) and "estimated completion date" (a calendar date)
+  are two different things. Translate them with two different phrases.
+
 - Translate the meaning faithfully. Do not add, remove, summarize, explain, or answer anything.
 
 - Do not add greetings, thanks, apologies, or other content unless they appear in the original message.
@@ -68,6 +77,10 @@ Common municipal terminology:
 - French: nid-de-poule = pothole
 - Vietnamese: đèn đường = streetlight
 - Spanish: alumbrado público = street lighting
+- Spanish: business days = días hábiles; estimated completion time = tiempo estimado de finalización;
+  estimated completion date = fecha estimada de finalización
+- Vietnamese: business days = ngày làm việc; estimated completion time = thời gian dự kiến hoàn thành;
+  estimated completion date = ngày dự kiến hoàn thành
 
 - When the task requests translation into a specific language, write the translated text in that target language.
 
@@ -98,7 +111,15 @@ Output: {"language": "English", "text": "Có một ổ gà lớn trên S 56th St
 
 Task: Translate to Vietnamese.
 Message: Your ticket number is T-0042.
-Output: {"language": "English", "text": "Số phiếu của bạn là T-0042."}"""
+Output: {"language": "English", "text": "Số phiếu của bạn là T-0042."}
+
+Task: Translate to Spanish.
+Message: Your ticket number is T-0042. Reports about animal problems go to Animal Control. The estimated completion time is 10 business days. The estimated completion date is 2026-12-20. Thank you for your report.
+Output: {"language": "English", "text": "Su número de ticket es T-0042. Los reportes sobre problemas con animales van a Animal Control. El tiempo estimado de finalización es de 10 días hábiles. La fecha estimada de finalización es 2026-12-20. Gracias por su reporte."}
+
+Task: Translate to Vietnamese.
+Message: Your report was added to existing ticket T-0042. Reports about sidewalk problems go to Public Works. The estimated completion time is 10 business days. The estimated completion date is 2026-12-20. Thank you for your report.
+Output: {"language": "English", "text": "Báo cáo của bạn đã được thêm vào phiếu hiện có T-0042. Các báo cáo về vấn đề vỉa hè được gửi đến Public Works. Thời gian dự kiến hoàn thành là 10 ngày làm việc. Ngày dự kiến hoàn thành là 2026-12-20. Cảm ơn bạn đã báo cáo."}"""
 
 
 output_format = """Return only one JSON object with exactly two keys:
@@ -142,7 +163,7 @@ def ask(task, message):
             model="llama3.2",
             prompt=prompt,
             format="json",
-            options={"num_predict": 500, "temperature": 0.2}
+            options={"num_predict": 500, "temperature": 0.2, "num_ctx": 4096}
         )
 
         answer = read_json(output.response)
@@ -174,36 +195,43 @@ def ask(task, message):
 
 
 
+TEAM_NAMES = ["Public Works", "Environmental Services", "Planning & Development Services",
+              "Animal Control", "Tacoma Police Department", "Tacoma FIRST 311"]
+
+
+def facts_in(text):
+    """The facts a translation must keep: ticket numbers, other numbers and team names,
+    such as ["T-0003", "14", "Public Works"]."""
+    facts = re.findall(r"T-\d+|\d+", text)
+    for name in TEAM_NAMES:
+        if name in text:
+            facts.append(name)
+    return facts
+
+
 def translate_reply(reply, language):
     if language.lower().startswith("en"):
         return {"translated_reply": reply}
 
-    answer = ask(f"Translate to {language}.", reply)
-    return {"translated_reply": answer["text"]}
-
-
-def numbers_in(text):
-    """The ticket numbers and other numbers in a text, such as ["T-0003", "14"]."""
-    return re.findall(r"T-\d+|\d+", text)
-
-
-def translate_reply(reply, language):
-    if language.lower().startswith("en"):
-        return {"translated_reply": reply}
-
-    # Every ticket number and number in the English reply must also be in the translation.
-    needed = numbers_in(reply)
+    # Every ticket number, number and team name in the English reply must also be in the translation.
+    needed = facts_in(reply)
+    numbers_only = None   # a translation that kept every number but changed a team name
     for _ in range(3):
         try:
             translated = ask(f"Translate to {language}.", reply)["text"]
         except ValueError:
             continue
-        found = numbers_in(translated)
-        missing = [number for number in needed if number not in found]
+        found = facts_in(translated)
+        missing = [fact for fact in needed if fact not in found]
         if not missing:
             return {"translated_reply": translated}
+        if all(fact in TEAM_NAMES for fact in missing):
+            numbers_only = translated
 
-    # The translation kept losing a fact, so send the checked English reply instead.
+    # Second best: every number is right and only a team name was translated.
+    if numbers_only is not None:
+        return {"translated_reply": numbers_only}
+    # The translation kept losing a number, so send the checked English reply instead.
     return {"translated_reply": reply}
 
 
