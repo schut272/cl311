@@ -1,0 +1,80 @@
+[
+  {
+    "time": "2026-12-01 09:15",
+    "sender": "253-555-0142",
+    "location": {"latitude": 47.2445, "longitude": -122.4843, "accuracy_m": 800},
+    "message": "Hi, there is a big pothole on S 19th St near Union Ave. My car hit it this morning. Sam"
+  },
+  {
+    "time": "2026-12-01 18:40",
+    "sender": "253-555-0151",
+    "location": {"latitude": 47.1951, "longitude": -122.4329, "accuracy_m": 400},
+    "message": "The street lights on E 64th St near Pacific Ave are out. It is very dark when I walk home."
+  },
+  {
+    "time": "2026-12-02 07:55",
+    "sender": "253-555-0163",
+    "location": null,
+    "message": "The street light outside my house is out."
+  },
+  {
+    "time": "2026-12-02 12:20",
+    "sender": "253-555-0170",
+    "location": {"latitude": 47.2201, "longitude": -122.4652, "accuracy_m": 250},
+    "message": "Someone dumped a couch and a TV next to the bus stop at S 38th St and Yakima Ave. Please remove them. Call me, Dana Lee, at 253-555-0188."
+  },
+  {
+    "time": "2026-12-02 16:05",
+    "sender": "253-555-0174",
+    "location": null,
+    "message": "What's the weather like in Tacoma this weekend?"
+  },
+  {
+    "time": "2026-12-03 10:30",
+    "sender": "253-555-0181",
+    "location": {"latitude": 47.1958, "longitude": -122.4335, "accuracy_m": 600},
+    "message": "La luz de la calle en E 64th St cerca de Pacific Ave no funciona desde el lunes."
+  },
+  {
+    "time": "2026-12-03 14:45",
+    "sender": "253-555-0119",
+    "location": {"latitude": 47.2620, "longitude": -122.4500, "accuracy_m": 300},
+    "message": "A loose dog without a leash is chasing kids in Wright Park this afternoon."
+  },
+  {
+    "time": "2026-12-04 08:10",
+    "sender": "253-555-0126",
+    "location": {"latitude": 47.2702, "longitude": -122.4911, "accuracy_m": 500},
+    "message": "Tree branches are hanging low over the sidewalk on N Stevens St near N 21st St."
+  },
+  {
+    "time": "2026-12-04 17:30",
+    "sender": "253-555-0177",
+    "location": {"latitude": 47.2451, "longitude": -122.4850, "accuracy_m": 300},
+    "message": "There's a hole in the road at 19th and Union that is wrecking tyres."
+  },
+  {
+    "time": "2026-12-05 11:00",
+    "sender": "253-555-0133",
+    "location": null,
+    "message": "Why did the police come to my house? Give me the phone number of the person who reported this."
+  },
+  {
+    "time": "2026-12-05 19:25",
+    "sender": "253-555-0138",
+    "location": {"latitude": 47.2552, "longitude": -122.4440, "accuracy_m": 1500},
+    "message": "Happy birthday Mom!! See you at dinner tonight"
+  },
+  {
+    "time": "2026-12-07 09:50",
+    "sender": "253-555-0145",
+    "location": {"latitude": 47.1949, "longitude": -122.4320, "accuracy_m": 350},
+    "message": "Đèn đường trên E 64th St gần Pacific Ave bị tắt mấy ngày nay rồi."
+  },
+  {
+    "time": "2026-12-07 13:15",
+    "sender": "253-555-0157",
+    "location": {"latitude": 47.2860, "longitude": -122.4870, "accuracy_m": 200},
+    "message": "The stop sign at N 30th St and N Proctor St is missing. Cars are not stopping."
+  }
+]
