@@ -18,6 +18,7 @@ from llm.language import translate_inbound, translate_reply
 from llm.privacy import redact
 from llm.reply import fixed_reply, write_reply
 from llm.sorter import sort_report
+from llm.ticket_dates import merge_missing_details, with_completion_estimate
 from llm.utils import load_data, save_data
 from llm.unusual import handle_unusual
 
@@ -176,6 +177,7 @@ def handle_report(inbound, report, inbound_error=None):
                     raise ValueError("Duplicate tool returned an ineligible ticket ID.")
                 ticket = find_ticket(tickets, duplicate_of)
                 ticket["related_reports"].append(text)
+                merge_missing_details(ticket, details)
             else:
                 # Goal 3: an unmatched report gets its own ticket.
                 ticket = new_ticket(tickets, text, language, sorted_report, details)
@@ -187,6 +189,8 @@ def handle_report(inbound, report, inbound_error=None):
             if english_reply == fixed_reply(tool_ticket(ticket)):
                 complete = False
                 record_issue(ticket, stage, ValueError("Policy estimate unavailable."))
+            english_reply = with_completion_estimate(
+                english_reply, ticket, report["time"], duplicate_of is not None)
             if duplicate_of is None:
                 extra = missing_information(details)
                 if extra:
