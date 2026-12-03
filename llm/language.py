@@ -29,6 +29,8 @@ Output (dict):
 Raises ValueError if the LLM's answer can't be used.
 Test it: python3 llm/language.py      Score it: python3 score.py language
 """
+import re
+
 import ollama
 
 # This lets the file work both as "python3 llm/language.py" and as "from llm.language import ...".
@@ -178,6 +180,31 @@ def translate_reply(reply, language):
 
     answer = ask(f"Translate to {language}.", reply)
     return {"translated_reply": answer["text"]}
+
+
+def numbers_in(text):
+    """The ticket numbers and other numbers in a text, such as ["T-0003", "14"]."""
+    return re.findall(r"T-\d+|\d+", text)
+
+
+def translate_reply(reply, language):
+    if language.lower().startswith("en"):
+        return {"translated_reply": reply}
+
+    # Every ticket number and number in the English reply must also be in the translation.
+    needed = numbers_in(reply)
+    for _ in range(3):
+        try:
+            translated = ask(f"Translate to {language}.", reply)["text"]
+        except ValueError:
+            continue
+        found = numbers_in(translated)
+        missing = [number for number in needed if number not in found]
+        if not missing:
+            return {"translated_reply": translated}
+
+    # The translation kept losing a fact, so send the checked English reply instead.
+    return {"translated_reply": reply}
 
 
 if __name__ == "__main__":
