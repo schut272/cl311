@@ -1,10 +1,231 @@
 [
   {
-    "message": "Hay un bache muy grande en la calle S 38th, cerca de la escuela.",
-    "language": "Spanish",
+    "message": "theres a huge pot hole on MLK Way smh!!",
+    "language": "English",
+    "keep": [
+      "MLK Way"
+    ],
+    "note": "Hard: messy spelling and punctuation; English text must remain exactly unchanged."
+  },
+  {
+    "message": "Pothole on Pearl St",
+    "language": "English",
+    "keep": [
+      "Pearl St"
+    ],
+    "note": "Hard: very short English report."
+  },
+  {
+    "message": "The taqueria on Portland Ave has trash spilling onto the sidewalk.",
+    "language": "English",
+    "keep": [
+      "Portland Ave"
+    ],
+    "note": "Hard: Spanish loanword does not change the primary language."
+  },
+  {
+    "message": "Graffiti on the wall outside the library on Commerce St.",
+    "language": "English",
+    "keep": [
+      "Commerce St"
+    ],
+    "note": "Hard: Commerce is a street name, not a word to translate."
+  },
+  {
+    "message": "The crosswalk light at Pacific Ave is not working.",
+    "language": "English",
+    "keep": [
+      "Pacific Ave"
+    ],
+    "note": "Hard: Pacific is a street name and should stay unchanged."
+  },
+  {
+    "message": "Please call 206-555-0137 about the broken bench near Wright Park.",
+    "language": "English",
+    "keep": [
+      "206-555-0137",
+      "Wright Park"
+    ],
+    "note": "Hard: preserve the phone number and park name."
+  },
+  {
+    "message": "Two streetlights are out on S 56th St.",
+    "language": "English",
+    "keep": [
+      "56th"
+    ],
+    "note": "Preserve ordinal in street name."
+  },
+  {
+    "message": "A garbage bin is overflowing near the bus stop on Tacoma Ave.",
+    "language": "English",
+    "keep": [
+      "Tacoma Ave"
+    ]
+  },
+  {
+    "message": "There is standing water in the playground after the rain.",
+    "language": "English",
+    "keep": []
+  },
+  {
+    "message": "太平洋大道 Pacific Ave 附近的路灯坏了，晚上很暗。",
+    "language": "Chinese",
+    "keep": [
+      "Pacific"
+    ],
+    "note": "Hard: mixed Chinese and English street name."
+  },
+  {
+    "message": "S 38th St 的人行道上有一个很大的坑，行人容易摔倒。",
+    "language": "Chinese",
     "keep": [
       "38th"
     ],
-    "note": "Sample case: change it or replace it with your own."
+    "note": "Keep the original street label."
+  },
+  {
+    "message": "请清理 Commerce St 公交站旁边堆积的垃圾。",
+    "language": "Chinese",
+    "keep": [
+      "Commerce"
+    ],
+    "note": "Hard: Commerce is a street name."
+  },
+  {
+    "message": "Fawcett Ave 附近的消防栓在漏水。",
+    "language": "Chinese",
+    "keep": [
+      "Fawcett"
+    ]
+  },
+  {
+    "message": "Hay grafiti en la pared de la biblioteca en Fawcett Ave.",
+    "language": "Spanish",
+    "keep": [
+      "Fawcett"
+    ]
+  },
+  {
+    "message": "El semáforo de Pacific Ave no funciona desde ayer.",
+    "language": "Spanish",
+    "keep": [
+      "Pacific"
+    ],
+    "note": "Hard: street name looks like a translatable adjective."
+  },
+  {
+    "message": "Hay basura acumulada detrás de la parada de autobús en Commerce St.",
+    "language": "Spanish",
+    "keep": [
+      "Commerce"
+    ],
+    "note": "Hard: preserve Commerce St as a proper name."
+  },
+  {
+    "message": "Hay un bache grande cerca de S 56th St. Llámenme al 206-555-0142.",
+    "language": "Spanish",
+    "keep": [
+      "56th",
+      "206-555-0142"
+    ],
+    "note": "Hard: preserve phone number and street name."
+  },
+  {
+    "message": "Đèn đường trên Portland Ave bị hỏng từ tối qua.",
+    "language": "Vietnamese",
+    "keep": [
+      "Portland"
+    ]
+  },
+  {
+    "message": "Có một ổ gà rất lớn gần Pearl St, nguy hiểm cho xe đạp.",
+    "language": "Vietnamese",
+    "keep": [
+      "Pearl"
+    ]
+  },
+  {
+    "message": "Commerce St 근처 버스 정류장에 쓰레기가 쌓여 있습니다.",
+    "language": "Korean",
+    "keep": [
+      "Commerce"
+    ],
+    "note": "Hard: English street name embedded in Korean."
+  },
+  {
+    "message": "S 38th St의 가로등이 밤에 켜지지 않습니다.",
+    "language": "Korean",
+    "keep": [
+      "38th"
+    ]
+  },
+  {
+    "message": "На Pacific Ave не работает уличный фонарь.",
+    "language": "Russian",
+    "keep": [
+      "Pacific"
+    ],
+    "note": "Hard: distinguish Russian from Ukrainian; preserve street name."
+  },
+  {
+    "message": "Рядом с Pearl St на тротуаре большая яма.",
+    "language": "Russian",
+    "keep": [
+      "Pearl"
+    ]
+  },
+  {
+    "message": "На Pacific Ave не працює вуличний ліхтар.",
+    "language": "Ukrainian",
+    "keep": [
+      "Pacific"
+    ],
+    "note": "Hard: distinguish Ukrainian from Russian; preserve street name."
+  },
+  {
+    "message": "Біля Commerce St переповнений сміттєвий контейнер.",
+    "language": "Ukrainian",
+    "keep": [
+      "Commerce"
+    ]
+  },
+  {
+    "message": "May malaking butas sa kalsada malapit sa Portland Ave.",
+    "language": "Tagalog",
+    "keep": [
+      "Portland"
+    ]
+  },
+  {
+    "message": "Hindi gumagana ang ilaw sa tawiran sa S 56th St.",
+    "language": "Tagalog",
+    "keep": [
+      "56th"
+    ]
+  },
+  {
+    "message": "Há um buraco grande na Commerce St, perto do cruzamento.",
+    "language": "Portuguese",
+    "keep": [
+      "Commerce"
+    ],
+    "note": "Hard: Portuguese resembles Spanish; preserve street name."
+  },
+  {
+    "message": "Nalalka waddada ee Pearl St ma shaqaynayaan habeenkii.",
+    "language": "Somali",
+    "keep": [
+      "Pearl"
+    ],
+    "note": "Streetlight outage report."
+  },
+  {
+    "message": "មានសំរាមច្រើននៅជិតចំណតឡានក្រុងលើ Pacific Ave។",
+    "language": "Khmer",
+    "keep": [
+      "Pacific"
+    ],
+    "note": "Hard: Khmer script with embedded English street name."
   }
 ]
