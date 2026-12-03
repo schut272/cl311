@@ -33,6 +33,8 @@ Use null when no identifiable place is stated: 'here', 'near me', generic object
 and redaction placeholders such as [ADDRESS] do not identify a place.
 when: Copy a time or date phrase verbatim. Use null if none is stated. Never guess
 a date or treat an address, an amount, or the word 'resolved' as a time.
+Past-tense actions such as 'we collected trash' do not state WHEN it happened.
+Without an explicit time expression such as 'yesterday', 'Monday', or 'at 9 pm', use null.
 crew_needs: A short, nonempty phrase describing the needed work or assistance.
 Do not invent facts or promise a response time. Never copy details from examples."""
 
@@ -46,7 +48,10 @@ Report: The leak at 9 Aspen Court is repaired. Another leak needs attention at 2
 Output: {"location": "23 Juniper Drive", "when": null, "crew_needs": "repair the water leak"}
 
 Report: The public gate beside [ADDRESS] will not open.
-Output: {"location": null, "when": null, "crew_needs": "inspect and repair the gate"}"""
+Output: {"location": null, "when": null, "crew_needs": "inspect and repair the gate"}
+
+Report: We picked up litter and left the bag at Oak St and 6th Ave. Please collect it.
+Output: {"location": "Oak St and 6th Ave", "when": null, "crew_needs": "collect the bag of litter"}"""
 
 output_format = """Return only valid JSON with exactly three keys:
 location (string or null), when (string or null), crew_needs (nonempty string).
