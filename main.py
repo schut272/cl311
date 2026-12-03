@@ -12,6 +12,8 @@ from llm.privacy import redact
 from llm.reply import fixed_reply, write_reply
 from llm.sorter import sort_report
 from llm.utils import load_data, save_data
+from llm.unusual import handle_unusual
+
 
 
 def find_ticket(tickets, ticket_id):
@@ -65,13 +67,37 @@ def resident_confirms(inbound):
         confirmed = answer in ("y", "yes")
     return confirmed
 
+UNUSUAL_TEAMS = (None, "customer_service")
+
+
+def handle_unusual_report(inbound, text, sorted_report):
+    tickets = load_data("tickets.json")
+    details = {"location": None, "when": None, "crew_needs": None}
+    ticket = new_ticket(tickets, text, inbound["language"], sorted_report, details)
+    ticket["team"] = None
+    tickets.append(ticket)
+
+    answer = handle_unusual(text)
+    translated = translate_reply(answer["reply"], inbound["language"])
+
+    save_data("tickets.json", tickets)
+    print(f"[{ticket['id']} | {ticket['team']} | {ticket['urgency']} | not a city problem]")
+    return translated["translated_reply"]
+
+
 
 def handle_report(inbound):
     """Runs one report through every tool. The ticket is saved only if every step works."""
     # Step 1: understand the report
     redacted = redact(inbound["english"])
     text = redacted["redacted_text"]
+
     sorted_report = sort_report(text)
+    if sorted_report["team"] in UNUSUAL_TEAMS:
+        return handle_unusual_report(inbound, text, sorted_report)
+    details = extract_details(text)
+
+
     details = extract_details(text)
 
     # Step 2: make a new ticket, or add the report to an open ticket
