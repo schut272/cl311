@@ -1,9 +1,16 @@
-"""CityLink 311: joins the five tools into one assistant.
+"""CityLink 311: joins the tools into one assistant.
 
-Run from the project folder:  python3 main.py
-Type a report, "demo" to send the 10 reports in data/cases.json, or "quit" to stop.
-Tickets are saved in data/tickets.json.
+Interactive: python3 main.py
+Batch:       python3 main.py path/to/reports.json
+Tickets are saved in data/tickets.json. Batch mode does not reset tickets.
+Exit status 1 indicates reports needing review or reports that could not be saved.
 """
+import argparse
+import json
+import sys
+from datetime import datetime
+from pathlib import Path
+
 from llm.details import extract_details
 from llm.duplicates import find_duplicate
 from llm.fact_check import check_reply
@@ -14,36 +21,59 @@ from llm.sorter import sort_report
 from llm.utils import load_data, save_data
 from llm.unusual import handle_unusual
 
+# Sorter results handled by the unusual-message tool.
+UNUSUAL_TEAMS = (None, "customer_service")
 
 
 def find_ticket(tickets, ticket_id):
-    found = None
     for ticket in tickets:
         if ticket["id"] == ticket_id:
-            found = ticket
-    return found
+            return ticket
+    return None
 
 
+# Goals 1 and 3: initialize a ticket, including for a single report.
 def new_ticket(tickets, text, language, sorted_report, details):
-    ticket_number = len(tickets) + 1
-    ticket = {
-        "id": "T-" + str(ticket_number).zfill(4),
+    return {
+        "id": "T-" + str(len(tickets) + 1).zfill(4),
         "status": "open",
+        # Redacted English text for the downstream tools.
         "text": text,
         "language": language,
         "team": sorted_report["team"],
         "urgency": sorted_report["urgency"],
+        # Problem location, not the sender's phone location.
         "location": details["location"],
         "when": details["when"],
         "crew_needs": details["crew_needs"],
-        "report_count": 1,
+        # append_report() records the first report and updates the count.
+        "report_count": 0,
         "related_reports": [],
+        "reports": [],
     }
-    return ticket
 
 
+# Exclude original reports and error records from downstream tools.
+def tool_ticket(ticket):
+    return {key: value for key, value in ticket.items()
+            if key not in ("reports", "processing_issues")}
+
+
+# Store the original report and final reply in the README format.
+def append_report(ticket, report, reply):
+    ticket["reports"].append({
+        "time": report["time"],
+        "sender": report["sender"],
+        "location": report["location"],
+        "message": report["message"],
+        "reply": reply,
+    })
+    ticket["report_count"] = len(ticket["reports"])
+
+
+# Goal 1: retry unsupported replies, then use the reply tool's fallback.
 def checked_reply(ticket, already_reported):
-    """Writes a reply and fact checks it. Tries once more, then uses the fixed reply."""
+    ticket = tool_ticket(ticket)
     reply = write_reply(ticket, already_reported)
     result = check_reply(reply, ticket)
     if not result["supported"]:
@@ -54,102 +84,270 @@ def checked_reply(ticket, already_reported):
         reply = write_reply(ticket, already_reported, unsupported)
         result = check_reply(reply, ticket)
         if not result["supported"]:
-            reply = fixed_reply(ticket)
+            return fixed_reply(ticket)
     return reply
 
 
+# Translation confirmation is retained for manual testing only.
 def resident_confirms(inbound):
-    """Shows the resident their message in their own language and asks if it is right. English skips this."""
-    confirmed = True
     if inbound["back_translation"] is not None:
         print('Is this your message? "' + inbound["back_translation"] + '" (y/n)')
-        answer = input("> ").strip().lower()
-        confirmed = answer in ("y", "yes")
-    return confirmed
-
-UNUSUAL_TEAMS = (None, "customer_service")
+        return input("> ").strip().lower() in ("y", "yes")
+    return True
 
 
-def handle_unusual_report(inbound, text, sorted_report):
+# Goal 3: request missing crew details without guessing from phone metadata.
+def missing_information(details):
+    requests = []
+    if not details["location"]:
+        requests.append("Please provide the problem location, such as a street address, intersection, or landmark.")
+    if not details["when"]:
+        requests.append("If known, please tell us when you first noticed the problem.")
+    if not details["crew_needs"]:
+        requests.append("Please describe the problem or work that is needed.")
+    return " ".join(requests)
+
+
+def handle_unusual_report(text):
+    return handle_unusual(text)["reply"]
+
+
+# Log the exception type only to avoid exposing private information.
+def record_issue(ticket, stage, error):
+    ticket.setdefault("processing_issues", []).append({
+        "report_number": len(ticket["reports"]) + 1,
+        "stage": stage,
+        "error_type": type(error).__name__,
+    })
+
+
+# Acknowledge a saved report without inventing a team or estimate.
+def recovery_reply(ticket):
+    return ("Thank you for your message. It has been saved under ticket "
+            + ticket["id"] + ". I could not complete automated processing of your message.")
+
+
+# Coordinate the tools and return (reply, complete).
+def handle_report(inbound, report, inbound_error=None):
     tickets = load_data("tickets.json")
+
+    # Keep partial results for recovery if a tool fails.
+    text = None
+    language = None
+    sorted_report = {"team": None, "urgency": None}
     details = {"location": None, "when": None, "crew_needs": None}
-    ticket = new_ticket(tickets, text, inbound["language"], sorted_report, details)
-    ticket["team"] = None
-    tickets.append(ticket)
+    ticket = None
+    duplicate_of = None
+    stage = "translate_inbound"
+    complete = True
+    english_reply = None
 
-    answer = handle_unusual(text)
-    translated = translate_reply(answer["reply"], inbound["language"])
-
-    save_data("tickets.json", tickets)
-    print(f"[{ticket['id']} | {ticket['team']} | {ticket['urgency']} | not a city problem]")
-    return translated["translated_reply"]
-
-
-
-def handle_report(inbound):
-    """Runs one report through every tool. The ticket is saved only if every step works."""
-    # Step 1: understand the report
-    redacted = redact(inbound["english"])
-    text = redacted["redacted_text"]
-
-    sorted_report = sort_report(text)
-    if sorted_report["team"] in UNUSUAL_TEAMS:
-        return handle_unusual_report(inbound, text, sorted_report)
-    details = extract_details(text)
-
-
-    details = extract_details(text)
-
-    # Step 2: make a new ticket, or add the report to an open ticket
-    tickets = load_data("tickets.json")
-    duplicate = find_duplicate(text, sorted_report["team"], details["location"], tickets)
-    duplicate_of = duplicate["duplicate_of"]
-    if duplicate_of:
-        ticket = find_ticket(tickets, duplicate_of)
-        ticket["report_count"] += 1
-        ticket["related_reports"].append(text)
-    else:
-        ticket = new_ticket(tickets, text, inbound["language"], sorted_report, details)
-        tickets.append(ticket)
-
-    # Step 3: write the reply in the resident's language
-    reply = checked_reply(ticket, duplicate_of is not None)
-    translated = translate_reply(reply, inbound["language"])
-
-    # Step 4: save, now that every step has worked
-    save_data("tickets.json", tickets)
-    print(f"[{ticket['id']} | {ticket['team']} | {ticket['urgency']} | {ticket['location']}]")
-    return translated["translated_reply"]
-
-
-def run(message):
     try:
-        inbound = translate_inbound(message)
-        if resident_confirms(inbound):
-            print(handle_report(inbound))
+        if inbound_error is not None:
+            raise inbound_error
+        language = inbound["language"]
+
+        stage = "privacy"
+        text = redact(inbound["english"])["redacted_text"]
+
+        stage = "sorter"
+        sorted_report = sort_report(text)
+        if sorted_report["team"] in UNUSUAL_TEAMS:
+            ticket = new_ticket(tickets, text, language, sorted_report, details)
+            ticket["team"] = None
+            tickets.append(ticket)
+            stage = "unusual"
+            english_reply = handle_unusual_report(text)
         else:
+            stage = "details"
+            details = extract_details(text)
+
+            stage = "duplicates"
+            # Skip matching when there are no open city tickets.
+            # Otherwise duplicates.py determines whether the report matches.
+            candidates = [tool_ticket(t) for t in tickets
+                          if t.get("status") == "open" and t.get("team") not in UNUSUAL_TEAMS]
+            if candidates:
+                duplicate = find_duplicate(text, sorted_report["team"], details["location"], candidates)
+                duplicate_of = duplicate["duplicate_of"]
+
+            if duplicate_of is not None:
+                if not any(t["id"] == duplicate_of for t in candidates):
+                    raise ValueError("Duplicate tool returned an ineligible ticket ID.")
+                ticket = find_ticket(tickets, duplicate_of)
+                ticket["related_reports"].append(text)
+            else:
+                # Goal 3: an unmatched report gets its own ticket.
+                ticket = new_ticket(tickets, text, language, sorted_report, details)
+                tickets.append(ticket)
+
+            stage = "reply"
+            english_reply = checked_reply(ticket, duplicate_of is not None)
+            # Keep the reply tool's fallback, but flag the missing estimate.
+            if english_reply == fixed_reply(tool_ticket(ticket)):
+                complete = False
+                record_issue(ticket, stage, ValueError("Policy estimate unavailable."))
+            if duplicate_of is None:
+                extra = missing_information(details)
+                if extra:
+                    english_reply += " " + extra
+            # Courtesy and information requests are not policy claims.
+            english_reply += " Thank you for your report."
+
+        stage = "translate_reply"
+        # Use the current resident's language, even for a duplicate.
+        reply = translate_reply(english_reply, language)["translated_reply"]
+        if not isinstance(reply, str) or not reply.strip():
+            raise ValueError("Empty translated reply.")
+
+    except Exception as error:
+        complete = False
+        # Preserve failed reports without guessing a duplicate match.
+        if ticket is None:
+            ticket = new_ticket(tickets, text, language, sorted_report, details)
+            ticket["status"] = "needs_review"
+            tickets.append(ticket)
+
+        # Reuse an already selected ticket if only its reply failed.
+        record_issue(ticket, stage, error)
+        if stage == "translate_reply" and english_reply is not None:
+            # Keep the English reply if outbound translation fails.
+            reply = english_reply
+        else:
+            reply = recovery_reply(ticket)
+            if stage in ("duplicates", "reply") and ticket["team"] not in UNUSUAL_TEAMS and duplicate_of is None:
+                extra = missing_information(details)
+                if extra:
+                    reply += " " + extra
+            if language:
+                try:
+                    translated = translate_reply(reply, language)["translated_reply"]
+                    if not isinstance(translated, str) or not translated.strip():
+                        raise ValueError("Empty recovery translation.")
+                    reply = translated
+                except Exception as translation_error:
+                    record_issue(ticket, "recovery_translation", translation_error)
+
+    # Save before acknowledging receipt; disk errors must reach the caller.
+    append_report(ticket, report, reply)
+    save_data("tickets.json", tickets)
+    return reply, complete
+
+
+# Shared entry point; batch mode skips translation confirmation.
+def run(report, confirm=True):
+    try:
+        inbound = translate_inbound(report["message"])
+    except Exception as error:
+        reply, complete = handle_report(None, report, inbound_error=error)
+    else:
+        if confirm and not resident_confirms(inbound):
             print("Please type your message again.")
-    except NotImplementedError as error:
-        print("Not ready yet:", error)
-    except (ValueError, ConnectionError) as error:
-        print("Sorry, we couldn't process this. Please try again.", error)
+            return None
+        reply, complete = handle_report(inbound, report)
+    print(reply)
+    return complete
+
+
+# Validate the full JSON list before processing any reports.
+def load_batch(filename):
+    with open(filename, encoding="utf-8") as file:
+        reports = json.load(file)
+    if not isinstance(reports, list):
+        raise ValueError("Input must be a JSON list of reports.")
+    for number, report in enumerate(reports, start=1):
+        if not isinstance(report, dict) or not {"time", "sender", "location", "message"} <= report.keys():
+            raise ValueError(f"Report {number}: missing required fields.")
+        for key in ("time", "sender", "message"):
+            if not isinstance(report[key], str) or not report[key].strip():
+                raise ValueError(f"Report {number}: {key} must be a nonempty string.")
+        # Phone location may be null; otherwise validate its coordinates and radius.
+        location = report["location"]
+        if location is not None:
+            if not isinstance(location, dict) or not all(
+                type(location.get(key)) in (int, float)
+                for key in ("latitude", "longitude", "accuracy_m")
+            ):
+                raise ValueError(f"Report {number}: invalid phone location.")
+            if not (-90 <= location["latitude"] <= 90 and -180 <= location["longitude"] <= 180
+                    and 0 <= location["accuracy_m"] < float("inf")):
+                raise ValueError(f"Report {number}: phone location out of range.")
+    return reports
+
+
+# Reject older ticket formats rather than overwrite stored reports.
+def check_ticket_store():
+    tickets = load_data("tickets.json")
+    if not isinstance(tickets, list) or any(
+        not isinstance(t, dict) or not isinstance(t.get("reports"), list)
+        or t.get("report_count") != len(t["reports"]) for t in tickets
+    ):
+        raise ValueError("Ticket store uses an older or invalid format. Back it up and reset it to [] before testing.")
+
+
+# Process in file order and distinguish recovered reports from completed ones.
+def run_batch(filename):
+    reports = load_batch(filename)
+    completed = 0
+    review = 0
+    unsaved = 0
+    for number, report in enumerate(reports, start=1):
+        print(f"Processing report {number}/{len(reports)}", file=sys.stderr)
+        try:
+            if run(report, confirm=False):
+                completed += 1
+            else:
+                review += 1
+                print(f"Report {number} saved; needs review.", file=sys.stderr)
+        except Exception as error:
+            unsaved += 1
+            print(f"Report {number} could not be confirmed saved: {type(error).__name__}", file=sys.stderr)
+    print(f"Saved: {completed + review}/{len(reports)}; complete: {completed}; "
+          f"needs review: {review}; not confirmed saved: {unsaved}", file=sys.stderr)
+    # A recovered report still indicates an incomplete integration run.
+    return 1 if review or unsaved else 0
+
+
+# Manual reports use the same structure but have no phone metadata.
+def interactive_report(message):
+    return {"time": datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "sender": None, "location": None, "message": message}
+
+
+def run_interactive(message):
+    try:
+        if run(interactive_report(message)) is False:
+            print("Report saved; needs review.", file=sys.stderr)
+    except (OSError, NotImplementedError, ValueError, ConnectionError) as error:
+        print(f"Could not process report: {type(error).__name__}", file=sys.stderr)
 
 
 def main():
+    parser = argparse.ArgumentParser(description="CityLink 311")
+    parser.add_argument("input_file", nargs="?", type=Path, help="JSON list of incoming reports")
+    args = parser.parse_args()
+    try:
+        check_ticket_store()
+        if args.input_file is not None:
+            return run_batch(args.input_file)
+    except (OSError, ValueError) as error:
+        print(f"Unable to start: {error}", file=sys.stderr)
+        return 1
+
     print("CityLink 311. Type a report, demo, or quit.")
     while True:
         message = input("\n> ").strip()
         if message.lower() in ("quit", "exit"):
-            break
+            return 0
         if not message:
             continue
+        # Retain the original demo, which uses a different input format.
         if message.lower() == "demo":
             for case in load_data("cases.json")["cases"]:
-                print("\n> " + case["report"])
-                run(case["report"])
-            continue
-        run(message)
+                run_interactive(case["report"])
+        else:
+            run_interactive(message)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
