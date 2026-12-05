@@ -106,13 +106,8 @@ Output:</query>"""
 
 
 def default_reply(lines):
-    """Safe reply: the 911 line and the phone lines of the policy, copied as they are."""
-    wanted = ("for an emergency", "inside tacoma city limits")
-    chosen = []
-    for line in lines:
-        if line.lower().startswith(wanted):
-            chosen.append(line)
-    return " ".join(chosen)
+    """Safe reply when no policy line answers, without unrelated emergency contacts."""
+    return "Thanks for your message. I can help with Tacoma city service requests."
 
 
 def pick_lines(message, lines):
