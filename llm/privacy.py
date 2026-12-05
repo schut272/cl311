@@ -70,12 +70,15 @@ def ask_llm(text):
         output = ollama.generate(model="llama3.2", prompt=prompt, format="json",
                                  options={"num_predict": 500, "temperature": 0})
         answer = read_json(output.response)
-        good = True
-        for key in list(PLACEHOLDERS) + ["places"]:
-            if not isinstance(answer.get(key, []), list):
-                good = False
-        if good and all(key in answer for key in PLACEHOLDERS):
-            return answer
+        # For a message with no personal details the LLM may answer {}. A missing list means nothing was found.
+        # read_json also gives {} for a cut-off answer, so only an answer that really is {} counts as empty.
+        if answer or output.response.strip().replace(" ", "") == "{}":
+            good = True
+            for key in list(PLACEHOLDERS) + ["places"]:
+                if not isinstance(answer.get(key, []), list):
+                    good = False
+            if good:
+                return answer
     raise ValueError("Privacy could not read the LLM's answer.")
 
 
@@ -118,10 +121,12 @@ def should_hide(item, key, text, places):
 
 
 def redact(text):
+    """Also returns "items": the exact words that were hidden, so keep_private() can check the reply."""
     answer = ask_llm(text)
     places = answer.get("places", [])
     redacted = text
     hidden = 0
+    found = []
     for key, placeholder in PLACEHOLDERS.items():
         # Longest first, so "Sam Lee" is hidden before "Sam".
         items = sorted(set(i for i in answer.get(key, []) if isinstance(i, str)), key=len, reverse=True)
@@ -129,12 +134,41 @@ def redact(text):
             if should_hide(item, key, redacted, places):
                 hidden += redacted.count(item.strip())
                 redacted = redacted.replace(item.strip(), placeholder)
+                found.append(item.strip())
     # Safety net: regular expressions catch emails and phone numbers the LLM missed.
+    found += [match.group() for match in EMAIL_PATTERN.finditer(redacted)]
     redacted, count = EMAIL_PATTERN.subn("[EMAIL]", redacted)
     hidden += count
+    found += [match.group() for match in PHONE_PATTERN.finditer(redacted)]
     redacted, count = PHONE_PATTERN.subn("[PHONE]", redacted)
     hidden += count
-    return {"redacted_text": redacted, "items_hidden": hidden}
+    return {"redacted_text": redacted, "items_hidden": hidden, "items": found}
+
+
+def policy_numbers():
+    """Phone numbers written in data/policy.txt, such as (253) 591-5000. A reply may give these."""
+    if __package__:
+        from .utils import load_text
+    else:
+        from utils import load_text
+    return [match.group() for match in PHONE_PATTERN.finditer(load_text("policy.txt"))]
+
+
+def keep_private(reply, items=()):
+    """Goal 6: the last check before a reply is sent. Takes out of the reply any of the hidden items
+    (names, phones, emails from the message), any placeholder such as [NAME], any email address,
+    and any phone number that is not a 311 number from the policy."""
+    clean = reply
+    for item in sorted(set(i for i in items if isinstance(i, str) and len(i.strip()) > 1), key=len, reverse=True):
+        clean = re.sub(r",?\s*(?<!\w)" + re.escape(item.strip()) + r"(?!\w)", "", clean)
+    clean = re.sub(r",?\s*\[(NAME|PHONE|EMAIL)\]", "", clean)
+    clean = EMAIL_PATTERN.sub("", clean)
+    allowed = policy_numbers()
+    clean = PHONE_PATTERN.sub(lambda match: match.group() if match.group() in allowed else "", clean)
+    # Tidy the spaces and commas left behind.
+    clean = re.sub(r"\s+([,.!?])", r"\1", clean)
+    clean = re.sub(r"\s{2,}", " ", clean).strip()
+    return clean
 
 
 if __name__ == "__main__":

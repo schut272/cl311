@@ -15,7 +15,8 @@ from llm.details import extract_details
 from llm.duplicates import find_duplicate
 from llm.fact_check import check_reply
 from llm.language import translate_inbound, translate_reply
-from llm.privacy import redact
+from llm.privacy import keep_private, redact
+from llm.private_data import asks_for_private_data, decline_reply
 from llm.reply import fixed_reply, write_reply
 from llm.sorter import sort_report
 from llm.ticket_dates import merge_missing_details, with_completion_estimate
@@ -142,6 +143,8 @@ def handle_report(inbound, report, inbound_error=None):
     stage = "translate_inbound"
     complete = True
     english_reply = None
+    # Goal 6: the sender's own details, which must never appear in a reply.
+    private_items = [report["sender"]] if report.get("sender") else []
 
     try:
         if inbound_error is not None:
@@ -149,11 +152,23 @@ def handle_report(inbound, report, inbound_error=None):
         language = inbound["language"]
 
         stage = "privacy"
-        text = redact(inbound["english"])["redacted_text"]
+        redacted = redact(inbound["english"])
+        text = redacted["redacted_text"]
+        private_items.extend(redacted["items"])
 
-        stage = "sorter"
-        sorted_report = sort_report(text)
-        if sorted_report["team"] in UNUSUAL_TEAMS:
+        # Goal 5: a request for another person's details gets a polite "no" and is not sent to a team.
+        stage = "private_data"
+        private_request = asks_for_private_data(text)
+        if not private_request:
+            stage = "sorter"
+            sorted_report = sort_report(text)
+        if private_request:
+            ticket = new_ticket(tickets, text, language, sorted_report, details)
+            ticket["team"] = None
+            ticket["kind"] = "private_data"
+            tickets.append(ticket)
+            english_reply = decline_reply()
+        elif sorted_report["team"] in UNUSUAL_TEAMS:
             ticket = new_ticket(tickets, text, language, sorted_report, details)
             ticket["team"] = None
             tickets.append(ticket)
@@ -231,6 +246,13 @@ def handle_report(inbound, report, inbound_error=None):
                     reply = translated
                 except Exception as translation_error:
                     record_issue(ticket, "recovery_translation", translation_error)
+
+    # Goal 6: last check, so no name, phone number or email address leaves in a reply.
+    try:
+        reply = keep_private(reply, private_items)
+    except Exception as error:
+        complete = False
+        record_issue(ticket, "keep_private", error)
 
     # Save before acknowledging receipt; disk errors must reach the caller.
     append_report(ticket, report, reply)
