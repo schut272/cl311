@@ -7,10 +7,11 @@ Input:
     Sample: "What's the weather like in Tacoma this weekend?"
 
 Output (dict):
-    reply (str): a reply made ONLY of lines copied from data/policy.txt.
+    reply (str): relevant lines copied from data/policy.txt, or a safe fixed reply
+                 when the policy does not cover the message.
     answered (bool): True if a policy line answers the message,
                      False if the safe default reply was used.
-    Sample: {"reply": "For an emergency, call 911. Inside Tacoma city limits, call 3-1-1. ...",
+    Sample: {"reply": "Sorry, I can't provide weather forecasts. Please check a trusted weather service for current information.",
              "answered": False}
 
 The LLM never writes the reply. It only picks line numbers of the policy,
@@ -18,6 +19,8 @@ and code copies those lines, so no fact can come from the LLM's memory.
 The ticket for an unusual message has team = None (made by the main program).
 Test it: python3 llm/unusual.py
 """
+import re
+
 import ollama
 
 # This lets the file work both as "python3 llm/unusual.py" and as "from llm.unusual import ...".
@@ -69,6 +72,12 @@ Output: {"lines": []}"""
 output_format = """Return exactly one JSON object with one key: "lines".
 The value is a list of line numbers (integers), or an empty list [].
 Do not include explanations, additional keys, or Markdown."""
+
+WEATHER_QUERY = re.compile(r"\b(weather|forecast|temperature)\b", re.IGNORECASE)
+WEATHER_REPLY = (
+    "Sorry, I can't provide weather forecasts. "
+    "Please check a trusted weather service for current information."
+)
 
 
 def policy_lines(policy):
@@ -138,6 +147,11 @@ def pick_lines(message, lines):
 
 
 def handle_unusual(message):
+    # Weather is outside the city policy. Answer directly so the model cannot
+    # mistakenly return unrelated emergency or 311 contact information.
+    if WEATHER_QUERY.search(message):
+        return {"reply": WEATHER_REPLY, "answered": False}
+
     lines = policy_lines(load_text("policy.txt"))
     numbers = pick_lines(message, lines)
 
