@@ -156,9 +156,11 @@ def write_reply(ticket, already_reported=False, unsupported=None):
     # 3. The LLM copies a topic. Code finds that topic's line and copies the line itself.
     prompt = build_prompt(ticket, lines)
     for _ in range(3):
-        output = ollama.generate(model="llama3.2", prompt=prompt, format="json",
-                                 options={"num_predict": 500, "temperature": 0})
-        answer = read_json(output.response)
+        output = ollama.chat(model="llama3.2",
+                             messages=[{"role": "user", "content": prompt}],
+                             format="json",
+                             options={"num_predict": 500, "temperature": 0})
+        answer = read_json(output.message.content)
         line = find_line(answer.get("topic"), lines)
         if line is not None:
             return opening(ticket, already_reported) + " " + line
