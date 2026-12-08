@@ -2,6 +2,8 @@
 
 Interactive: python3 main.py
 Batch:       python3 main.py path/to/reports.json
+Chat:        python3 main.py --chat                       (type as a resident, follow-ups included)
+Chat file:   python3 main.py --chat data/test_conversations.json
 Tickets are saved in data/tickets.json. Batch mode does not reset tickets.
 Exit status 1 indicates reports needing review or reports that could not be saved.
 """
@@ -11,6 +13,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from llm.conversation import handle_followup, remember
 from llm.details import extract_details
 from llm.duplicates import find_duplicate
 from llm.fact_check import check_reply
@@ -348,12 +351,89 @@ def run_interactive(message):
         print(f"Could not process report: {type(error).__name__}", file=sys.stderr)
 
 
+# Phase 3: one turn of a two-way conversation.
+# Follow-ups (status, added details, refusals) are answered by llm/conversation.py;
+# a new report goes through the Phase 2 path above, unchanged.
+def converse(report, history):
+    try:
+        result = handle_followup(report, history)
+    except Exception as error:
+        # Never ignore a message: save it for staff review, as in Phase 2.
+        print(f"  (follow-up step failed: {type(error).__name__})", file=sys.stderr)
+        reply, _ = handle_report(None, report, inbound_error=error)
+        return reply, "needs_review", None
+    if result["reply"] is not None:
+        return result["reply"], result["intent"], result["ticket_id"]
+    reply, _ = handle_report(result["inbound"], report)
+    remember(history, reply)
+    return reply, "new_report", None
+
+
+def show_turn(sender, message, reply, intent, ticket_id):
+    print(f"\n[{sender}] Resident: {message}")
+    print(f"CityLink: {reply}")
+    print(f"  ({intent}" + (f" -> {ticket_id}" if ticket_id else "") + ")", file=sys.stderr)
+
+
+# A conversation file is a JSON list of {"sender": ..., "turns": [{"time", "location", "message"}, ...]}.
+def load_conversations(filename):
+    with open(filename, encoding="utf-8") as file:
+        conversations = json.load(file)
+    if not isinstance(conversations, list):
+        raise ValueError("Input must be a JSON list of conversations.")
+    for number, conversation in enumerate(conversations, start=1):
+        if not isinstance(conversation, dict) or not isinstance(conversation.get("sender"), str) \
+                or not isinstance(conversation.get("turns"), list) or not conversation["turns"]:
+            raise ValueError(f"Conversation {number}: needs a sender and a list of turns.")
+        for turn in conversation["turns"]:
+            if not isinstance(turn, dict) or not all(isinstance(turn.get(k), str) and turn[k].strip()
+                                                     for k in ("time", "message")):
+                raise ValueError(f"Conversation {number}: each turn needs a time and a message.")
+    return conversations
+
+
+def run_conversations(filename):
+    conversations = load_conversations(filename)
+    for conversation in conversations:
+        history = []
+        sender = conversation["sender"]
+        for turn in conversation["turns"]:
+            report = {"time": turn["time"], "sender": sender,
+                      "location": turn.get("location"), "message": turn["message"]}
+            reply, intent, ticket_id = converse(report, history)
+            show_turn(sender, turn["message"], reply, intent, ticket_id)
+    return 0
+
+
+def run_chat():
+    sender = input("Your phone number (press Enter for 253-555-0100): ").strip() or "253-555-0100"
+    history = []
+    print("CityLink 311 chat. Type a message, or quit.")
+    while True:
+        message = input("\nResident> ").strip()
+        if message.lower() in ("quit", "exit"):
+            return 0
+        if not message:
+            continue
+        report = {"time": datetime.now().strftime("%Y-%m-%d %H:%M"), "sender": sender,
+                  "location": None, "message": message}
+        reply, intent, ticket_id = converse(report, history)
+        print(f"CityLink: {reply}")
+        print(f"  ({intent}" + (f" -> {ticket_id}" if ticket_id else "") + ")", file=sys.stderr)
+
+
 def main():
     parser = argparse.ArgumentParser(description="CityLink 311")
     parser.add_argument("input_file", nargs="?", type=Path, help="JSON list of incoming reports")
+    parser.add_argument("--chat", action="store_true",
+                        help="two-way conversations: follow-ups, status checks and added details")
     args = parser.parse_args()
     try:
         check_ticket_store()
+        if args.chat:
+            if args.input_file is not None:
+                return run_conversations(args.input_file)
+            return run_chat()
         if args.input_file is not None:
             return run_batch(args.input_file)
     except (OSError, ValueError) as error:

@@ -141,7 +141,26 @@ Output:</query>"""
     return prompt
 
 
+# Common English words. A message made of plain letters with several of these is English,
+# so code decides without the LLM (the LLM sometimes misreads short English messages).
+ENGLISH_WORDS = set("""the a an is are was were be been there here it it's its this that my your our their
+i you we they he she me us them and or but of to in on at for with from by near outside inside
+what when where who why how will can could would should please thank thanks hi hello any update
+has have had not no yes do does did fixed out broken still also
+what's there's that's i'm don't can't isn't won't happening happened""".split())
+
+
+def looks_english(message):
+    if any(ord(ch) > 127 for ch in message):
+        return False
+    words = re.findall(r"[a-z']+", message.lower())
+    hits = sum(word in ENGLISH_WORDS for word in words)
+    return hits >= 2 and hits / len(words) >= 0.25
+
+
 def translate_inbound(message):
+    if looks_english(message):
+        return {"language": "English", "english": message, "back_translation": None}
     first = ask("Find the language and translate to English.", message)
     language = first["language"]
 

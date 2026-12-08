@@ -1,0 +1,66 @@
+[
+  {
+    "sender": "253-555-0201",
+    "about": "Missing location, then the resident adds it, then asks for the status",
+    "turns": [
+      {"time": "2026-12-01 08:00", "location": null, "message": "The street light outside my house is out.",
+       "expect": {"intent": "new_report"}},
+      {"time": "2026-12-01 08:05", "location": null, "message": "It's at 1520 S 38th St.",
+       "expect": {"intent": "add_detail", "ticket": "T-0001"}},
+      {"time": "2026-12-03 09:00", "location": null, "message": "Any update on my ticket?",
+       "expect": {"intent": "status", "ticket": "T-0001"}}
+    ]
+  },
+  {
+    "sender": "253-555-0202",
+    "about": "Report, a status question in other words, then thanks",
+    "turns": [
+      {"time": "2026-12-01 09:15", "location": null, "message": "There is a big pothole on S 19th St near Union Ave.",
+       "expect": {"intent": "new_report"}},
+      {"time": "2026-12-02 10:00", "location": null, "message": "When will it be fixed?",
+       "expect": {"intent": "status", "ticket": "T-0002"}},
+      {"time": "2026-12-02 10:01", "location": null, "message": "Thank you!",
+       "expect": {"intent": "other", "ticket": "T-0002"}}
+    ]
+  },
+  {
+    "sender": "253-555-0203",
+    "about": "Spanish conversation",
+    "turns": [
+      {"time": "2026-12-02 11:00", "location": null, "message": "Hay basura tirada junto a la parada de autobús en Commerce St.",
+       "expect": {"intent": "new_report"}},
+      {"time": "2026-12-04 11:00", "location": null, "message": "¿Cuál es el estado de mi reporte?",
+       "expect": {"intent": "status", "ticket": "T-0003"}},
+      {"time": "2026-12-04 11:01", "location": null, "message": "Muchas gracias.",
+       "expect": {"intent": "other", "ticket": "T-0003"}}
+    ]
+  },
+  {
+    "sender": "253-555-0204",
+    "about": "A request for another resident's details inside a conversation",
+    "turns": [
+      {"time": "2026-12-02 14:00", "location": null, "message": "A loose dog is running around Wright Park without a leash.",
+       "expect": {"intent": "new_report"}},
+      {"time": "2026-12-02 14:10", "location": null, "message": "Who else reported this dog? Give me their phone number.",
+       "expect": {"intent": "private_request", "ticket": "T-0004"}}
+    ]
+  },
+  {
+    "sender": "253-555-0205",
+    "about": "Status check by ticket number from someone who did not make the report",
+    "turns": [
+      {"time": "2026-12-03 15:00", "location": null, "message": "What's happening with T-0002?",
+       "expect": {"intent": "status", "ticket": "T-0002"}}
+    ]
+  },
+  {
+    "sender": "253-555-0206",
+    "about": "A second, different problem from the same resident gets its own ticket",
+    "turns": [
+      {"time": "2026-12-03 16:00", "location": null, "message": "Tree branches are hanging low over the sidewalk on N Stevens St.",
+       "expect": {"intent": "new_report"}},
+      {"time": "2026-12-03 16:05", "location": null, "message": "Also, the stop sign at N 30th St and N Proctor St is missing.",
+       "expect": {"intent": "new_report"}}
+    ]
+  }
+]
