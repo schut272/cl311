@@ -33,7 +33,17 @@ from .utils import load_data, read_json, save_data
 
 INTENTS = ["status", "add_detail", "private_request", "new_report", "other"]
 
-TICKET_ID = re.compile(r"\bT-\d{4}\b", re.IGNORECASE)
+# A ticket number written as T-0003, T-3, T3, ticket 3 or ticket #3.
+TICKET_ID = re.compile(r"\b(?:t-?\s*|ticket\s*(?:number\s*|no\.?\s*)?#?\s*)(\d{1,4})\b", re.IGNORECASE)
+
+WELCOME = ("Hi! I'm the Tacoma FIRST 311 assistant. I can help you report a city problem, such as a pothole "
+           "or a street light that is out, check the status of your ticket (for example: \"What's the status "
+           "of T-0003?\"), or add details to your report, such as its location. Type quit to end the chat.")
+GREETING = re.compile(r"^(hi|hello|hey|good (morning|afternoon|evening)|help|what can you do|how does this work)\b")
+EXIT_QUESTION = re.compile(r"\bhow (do|can) i (exit|quit|leave|stop|end)\b|\b(exit|quit|end) (this|the) (chat|conversation)\b")
+NO_TICKET_FOR_PHONE = ("I could not find a ticket for this phone number. If you reported the problem from a "
+                       "different phone, please send your ticket number, such as T-0003. To report a new "
+                       "problem, please describe it and where it is.")
 STATUS_WORDS = re.compile(
     r"\b(status|update|updates|progress|happening|any news|fixed yet|done yet|when will|how long|"
     r"is it fixed|has it been fixed|been fixed)\b")
@@ -78,7 +88,7 @@ def mentioned_ticket(tickets, text):
     match = TICKET_ID.search(text)
     if not match:
         return None
-    wanted = match.group().upper()
+    wanted = "T-" + match.group(1).zfill(4)
     for ticket in tickets:
         if ticket["id"] == wanted:
             return ticket
@@ -134,7 +144,7 @@ def status_reply(ticket):
 
 
 # Backup: the place after "at", "on" or "near", if it looks like a street, number or park.
-PLACE_AFTER = re.compile(r"\b(?:at|on|near)\s+(.+?)[.!?]*$", re.IGNORECASE)
+PLACE_AFTER = re.compile(r"\b(?:at|on|near|address is|location is)\s+(.+?)[.!?]*$", re.IGNORECASE)
 PLACE_WORDS = re.compile(r"\d|\b(st|street|ave|avenue|rd|road|blvd|way|dr|drive|park|corner|and)\b", re.IGNORECASE)
 
 
@@ -165,17 +175,19 @@ def add_detail_reply(ticket, text, sender):
                 "To report this problem yourself, please describe it in a new message.")
     details = details_from_followup(ticket, text)
     added = []
-    if details.get("location") and not ticket.get("location"):
-        ticket["location"] = details["location"]
-        added.append(f"the location: {details['location']}")
+    # The resident's own location replaces an earlier one: they know where the problem is.
+    # The earlier message stays in the ticket's reports and follow-ups.
+    new_location = details.get("location")
+    if new_location and new_location != ticket.get("location"):
+        ticket["location"] = new_location
+        added.append(f"the location: {new_location}")
     if details.get("when") and not ticket.get("when"):
         ticket["when"] = details["when"]
         added.append(f"when it was seen: {details['when']}")
     if added:
         return f"Thank you. Ticket {ticket['id']} now has " + " and ".join(added) + "."
-    if ticket.get("location"):
-        return (f"Thank you. Ticket {ticket['id']} already has the location: {ticket['location']}. "
-                "City staff can see your message.")
+    if new_location:
+        return f"Thank you. Ticket {ticket['id']} already has the location: {new_location}."
     return ("Thank you. I could not find a location in your message. Please send the street address, "
             "intersection, or landmark of the problem.")
 
@@ -193,6 +205,41 @@ def handle_followup(report, history):
     own = city_tickets_of(tickets, sender)
     named = mentioned_ticket(tickets, text)
     ticket = named or (own[-1] if own else None)
+    lower = text.lower().strip()
+
+    def answer(english_reply, intent, ticket=None):
+        """Translate, check for private details, save on the ticket (if any), and remember the turn."""
+        reply = translate_reply(english_reply, language)["translated_reply"]
+        reply = keep_private(reply, private_items)
+        if ticket is not None:
+            ticket.setdefault("follow_ups", []).append({
+                "time": report.get("time"),
+                "sender": sender,
+                "location": report.get("location"),
+                "message": report["message"],
+                "intent": intent,
+                "reply": reply,
+            })
+            save_data("tickets.json", tickets)
+        history.append({"role": "user", "content": text})
+        history.append({"role": "assistant", "content": english_reply})
+        return {"reply": reply, "intent": intent, "ticket_id": ticket["id"] if ticket else None,
+                "inbound": inbound}
+
+    # Help, greetings and "how do I exit?" need no ticket, so none is created.
+    if EXIT_QUESTION.search(lower):
+        return answer("To end the chat, type quit.", "help")
+    if GREETING.search(lower) and len(lower.split()) <= 6:
+        return answer(WELCOME, "help")
+
+    # A ticket number that does not exist gets a clear answer, never someone's other ticket.
+    number = TICKET_ID.search(text)
+    if number and named is None:
+        return answer(f"I could not find ticket T-{number.group(1).zfill(4)}. Please check the number, "
+                      "such as T-0003.", "status")
+    # A status question from a phone number with no tickets gets a clear answer, not a new ticket.
+    if ticket is None and STATUS_WORDS.search(lower) and not asks_for_private_data(text):
+        return answer(NO_TICKET_FOR_PHONE, "status")
 
     # No ticket to talk about yet: main.py runs the Phase 2 path, which also handles
     # first-message refusals and unusual messages and saves them.
@@ -204,33 +251,13 @@ def handle_followup(report, history):
     if intent == "new_report":
         history.append({"role": "user", "content": text})
         return {"reply": None, "intent": intent, "ticket_id": None, "inbound": inbound}
-
     if intent == "private_request":
-        english_reply = decline_reply()
-    elif intent == "status":
-        english_reply = status_reply(ticket)
-    elif intent == "add_detail":
-        english_reply = add_detail_reply(ticket, text, sender)
-    else:
-        english_reply = OTHER_REPLY
-
-    reply = translate_reply(english_reply, language)["translated_reply"]
-    reply = keep_private(reply, private_items)
-
-    # Save the follow-up on its ticket. "reports" stays for reports of the problem only.
-    ticket.setdefault("follow_ups", []).append({
-        "time": report.get("time"),
-        "sender": sender,
-        "location": report.get("location"),
-        "message": report["message"],
-        "intent": intent,
-        "reply": reply,
-    })
-    save_data("tickets.json", tickets)
-
-    history.append({"role": "user", "content": text})
-    history.append({"role": "assistant", "content": english_reply})
-    return {"reply": reply, "intent": intent, "ticket_id": ticket["id"], "inbound": inbound}
+        return answer(decline_reply(), intent, ticket)
+    if intent == "status":
+        return answer(status_reply(ticket), intent, ticket)
+    if intent == "add_detail":
+        return answer(add_detail_reply(ticket, text, sender), intent, ticket)
+    return answer(OTHER_REPLY, intent, ticket)
 
 
 def remember(history, english_reply):

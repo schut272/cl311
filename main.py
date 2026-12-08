@@ -13,7 +13,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from llm.conversation import handle_followup, remember
+from llm.conversation import WELCOME, handle_followup, remember
 from llm.details import extract_details
 from llm.duplicates import find_duplicate
 from llm.fact_check import check_reply
@@ -405,13 +405,16 @@ def run_conversations(filename):
     return 0
 
 
-def run_chat():
-    sender = input("Your phone number (press Enter for 253-555-0100): ").strip() or "253-555-0100"
+def run_chat(debug=False):
+    print("Welcome to CityLink 311, the Tacoma FIRST 311 text line.")
+    print("CityLink: " + WELCOME)
+    print("\nWhich phone number are you texting from? This links your messages to your tickets.")
+    sender = input("(Press Enter to use the demo number 253-555-0100) > ").strip() or "253-555-0100"
     history = []
-    print("CityLink 311 chat. Type a message, or quit.")
     while True:
         message = input("\nResident> ").strip()
-        if message.lower() in ("quit", "exit"):
+        if message.lower().strip(" .!") in ("quit", "exit", "bye", "goodbye", "stop"):
+            print("CityLink: Thank you for contacting Tacoma FIRST 311. Goodbye!")
             return 0
         if not message:
             continue
@@ -419,7 +422,8 @@ def run_chat():
                   "location": None, "message": message}
         reply, intent, ticket_id = converse(report, history)
         print(f"CityLink: {reply}")
-        print(f"  ({intent}" + (f" -> {ticket_id}" if ticket_id else "") + ")", file=sys.stderr)
+        if debug:
+            print(f"  ({intent}" + (f" -> {ticket_id}" if ticket_id else "") + ")", file=sys.stderr)
 
 
 def main():
@@ -427,13 +431,14 @@ def main():
     parser.add_argument("input_file", nargs="?", type=Path, help="JSON list of incoming reports")
     parser.add_argument("--chat", action="store_true",
                         help="two-way conversations: follow-ups, status checks and added details")
+    parser.add_argument("--debug", action="store_true", help="in chat, show what the assistant decided")
     args = parser.parse_args()
     try:
         check_ticket_store()
         if args.chat:
             if args.input_file is not None:
                 return run_conversations(args.input_file)
-            return run_chat()
+            return run_chat(args.debug)
         if args.input_file is not None:
             return run_batch(args.input_file)
     except (OSError, ValueError) as error:
