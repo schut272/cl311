@@ -95,6 +95,14 @@ def mentioned_ticket(tickets, text):
     return None
 
 
+def last_ticket_discussed(tickets, history):
+    """The ticket named in the assistant's last reply, if any."""
+    for message in reversed(history):
+        if message["role"] == "assistant":
+            return mentioned_ticket(tickets, message["content"])
+    return None
+
+
 def rule_intent(text, ticket):
     """Clear cases decided by code, so they never depend on the LLM. Returns an intent or None."""
     if asks_for_private_data(text):
@@ -120,7 +128,7 @@ def llm_intent(history, text):
     return "other"
 
 
-def status_reply(ticket):
+def status_reply(ticket, sender=None):
     """Every fact comes from the ticket or from its policy line."""
     sentences = []
     if ticket.get("status") == "open":
@@ -138,7 +146,8 @@ def status_reply(ticket):
         sentences.append("1 resident has reported this problem.")
     else:
         sentences.append(f"{count} residents have reported this problem.")
-    if not ticket.get("location"):
+    # Only the resident who reported the problem is asked for its location.
+    if not ticket.get("location") and sender in senders_of(ticket):
         sentences.append("Please send the problem location, such as a street address, intersection, or landmark.")
     return " ".join(sentences)
 
@@ -241,6 +250,11 @@ def handle_followup(report, history):
     if ticket is None and STATUS_WORDS.search(lower) and not asks_for_private_data(text):
         return answer(NO_TICKET_FOR_PHONE, "status")
 
+    # A place sent right after talking about a ticket is about that ticket,
+    # so add_detail_reply() decides (and refuses anyone who did not report it).
+    if ticket is None and GIVES_PLACE.search(lower):
+        ticket = last_ticket_discussed(tickets, history)
+
     # No ticket to talk about yet: main.py runs the Phase 2 path, which also handles
     # first-message refusals and unusual messages and saves them.
     if ticket is None:
@@ -254,7 +268,7 @@ def handle_followup(report, history):
     if intent == "private_request":
         return answer(decline_reply(), intent, ticket)
     if intent == "status":
-        return answer(status_reply(ticket), intent, ticket)
+        return answer(status_reply(ticket, sender), intent, ticket)
     if intent == "add_detail":
         return answer(add_detail_reply(ticket, text, sender), intent, ticket)
     return answer(OTHER_REPLY, intent, ticket)
