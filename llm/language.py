@@ -154,11 +154,15 @@ def looks_english(message):
     if any(ord(ch) > 127 for ch in message):
         return False
     words = re.findall(r"[a-z']+", message.lower())
-    hits = sum(word in ENGLISH_WORDS for word in words)
+    # These also occur in ordinary unaccented Spanish ("no me ...", "a ...").
+    hits = sum(word in ENGLISH_WORDS and word not in {"no", "me", "a"} for word in words)
     return hits >= 2 and hits / len(words) >= 0.25
 
 
 def translate_inbound(message):
+    courtesy = message.strip(" ¡!.,¿?").casefold()
+    if courtesy in {"gracias", "muchas gracias", "muchísimas gracias", "mil gracias"}:
+        return {"language": "Spanish", "english": "Thank you.", "back_translation": message}
     if looks_english(message):
         return {"language": "English", "english": message, "back_translation": None}
     first = ask("Find the language and translate to English.", message)
