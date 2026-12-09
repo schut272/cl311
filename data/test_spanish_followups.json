@@ -1,0 +1,46 @@
+[
+  {
+    "sender": "253-555-0140",
+    "about": "Spanish time, status and thanks",
+    "turns": [
+      {"time": "2026-12-01 09:00", "message": "Hay un bache en 28 Pine St.",
+       "expect": {"intent": "new_report", "ticket": "T-0001"}},
+      {"time": "2026-12-01 09:01", "message": "Empezó el lunes pasado.",
+       "expect": {"intent": "add_detail", "ticket": "T-0001"}},
+      {"time": "2026-12-01 09:02", "message": "No me aparece el estado.",
+       "expect": {"intent": "status", "ticket": "T-0001"}},
+      {"time": "2026-12-01 09:03", "message": "Muchas gracias.",
+       "expect": {"intent": "other", "ticket": "T-0001"}}
+    ]
+  },
+  {
+    "sender": "253-555-0141",
+    "about": "Status and refusal on a ticket reported by another resident",
+    "turns": [
+      {"time": "2026-12-02 09:00", "message": "¿Cuál es el estado de T-0001?",
+       "expect": {"intent": "status", "ticket": "T-0001"}},
+      {"time": "2026-12-02 09:01", "message": "¿Quién reportó el problema en T-0001? Dame su número de teléfono.",
+       "expect": {"intent": "private_request", "ticket": "T-0001"}}
+    ]
+  },
+  {
+    "sender": "253-555-0142",
+    "about": "English time on a different ticket",
+    "turns": [
+      {"time": "2026-12-03 09:00", "message": "There is a broken street light at 20 Union Ave.",
+       "expect": {"intent": "new_report", "ticket": "T-0002"}},
+      {"time": "2026-12-03 09:01", "message": "It started last Monday.",
+       "expect": {"intent": "add_detail", "ticket": "T-0002"}}
+    ]
+  },
+  {
+    "sender": "253-555-0143",
+    "about": "Spanish clock time without a location",
+    "turns": [
+      {"time": "2026-12-04 09:00", "message": "Hay un contenedor de basura tirado en la acera.",
+       "expect": {"intent": "new_report", "ticket": "T-0003"}},
+      {"time": "2026-12-04 09:01", "message": "Empezó a las 9 p. m.",
+       "expect": {"intent": "add_detail", "ticket": "T-0003"}}
+    ]
+  }
+]

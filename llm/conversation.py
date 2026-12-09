@@ -49,6 +49,14 @@ STATUS_WORDS = re.compile(
     r"is it fixed|has it been fixed|been fixed)\b")
 # A short answer that gives a place, such as "It's at 1520 S 38th St."
 GIVES_PLACE = re.compile(r"^(it'?s|it is|at|on|near|by|located|the (location|address) is)\b")
+# Match the entire follow-up. A new problem that also mentions a time must
+# still go through the usual intent classifier.
+TIME_UPDATE = re.compile(
+    r"(?:(?:it|the problem|the issue)\s+)?(?:started|began)\s+"
+    r"(?P<when>(?:(?:on|last|this)\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)"
+    r"(?:\s+last week)?|yesterday|today|last night|"
+    r"at\s+(?:[01]?\d|2[0-3])(?::[0-5]\d)?(?:\s*[ap]\.?\s*m\.?)?)"
+    r"[.!]?\s*", re.I)
 
 SYSTEM = """You are the conversation assistant for Tacoma FIRST 311, the city's text line.
 The resident already has a ticket and has sent another message. Decide what they want.
@@ -103,12 +111,14 @@ def last_ticket_discussed(tickets, history):
     return None
 
 
-def rule_intent(text, ticket):
+def rule_intent(text, ticket, english):
     """Clear cases decided by code, so they never depend on the LLM. Returns an intent or None."""
     if asks_for_private_data(text):
         return "private_request"
     lower = text.lower().strip()
-    if TICKET_ID.search(text) or STATUS_WORDS.search(lower):
+    # Redaction sometimes hides an entire sentence. A local status-word check
+    # can still route it without sending any hidden text to the intent model.
+    if TICKET_ID.search(text) or STATUS_WORDS.search(lower) or re.search(r"\bstatus\b", english, re.I):
         return "status"
     if ticket is not None and not ticket.get("location") and GIVES_PLACE.search(lower):
         return "add_detail"
@@ -177,12 +187,12 @@ def details_from_followup(ticket, text):
     return details
 
 
-def add_detail_reply(ticket, text, sender):
+def add_detail_reply(ticket, text, sender, *, when=None):
     """Saves a new location or time on the sender's own ticket."""
     if sender not in senders_of(ticket):
         return ("Only the resident who made a report can add details to it. "
                 "To report this problem yourself, please describe it in a new message.")
-    details = details_from_followup(ticket, text)
+    details = {"location": None, "when": when} if when else details_from_followup(ticket, text)
     added = []
     # The resident's own location replaces an earlier one: they know where the problem is.
     # The earlier message stays in the ticket's reports and follow-ups.
@@ -197,6 +207,8 @@ def add_detail_reply(ticket, text, sender):
         return f"Thank you. Ticket {ticket['id']} now has " + " and ".join(added) + "."
     if new_location:
         return f"Thank you. Ticket {ticket['id']} already has the location: {new_location}."
+    if details.get("when") and ticket.get("when"):
+        return f"Ticket {ticket['id']} already has the time: {ticket['when']}."
     return ("Thank you. I could not find a location in your message. Please send the street address, "
             "intersection, or landmark of the problem.")
 
@@ -261,7 +273,15 @@ def handle_followup(report, history):
         history.append({"role": "user", "content": text})
         return {"reply": None, "intent": "new_report", "ticket_id": None, "inbound": inbound}
 
-    intent = rule_intent(text, ticket) or llm_intent(history, text)
+    time_update = TIME_UPDATE.fullmatch(inbound["english"].strip())
+    if time_update:
+        return answer(add_detail_reply(ticket, text, sender, when=time_update["when"]),
+                      "add_detail", ticket)
+    if re.fullmatch(r"(?:thanks|thank you)(?: so much| very much)?[.! ]*",
+                    inbound["english"].strip(), re.I):
+        return answer("You're welcome!", "other", ticket)
+
+    intent = rule_intent(text, ticket, inbound["english"]) or llm_intent(history, text)
     if intent == "new_report":
         history.append({"role": "user", "content": text})
         return {"reply": None, "intent": intent, "ticket_id": None, "inbound": inbound}
