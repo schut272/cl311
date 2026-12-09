@@ -28,5 +28,32 @@ class DetailsTimeTests(unittest.TestCase):
                 self.assertEqual(result['when'], when)
 
 
+class DetailsLocationTests(unittest.TestCase):
+    @patch('llm.details.ollama.generate')
+    def test_case_differences_are_copied_with_original_spelling(self, generate):
+        report = 'The streetlight at 23 Pearl St has been broken since Monday.'
+        generate.return_value = SimpleNamespace(response=json.dumps({
+            'location': '23 pearl st', 'when': 'since monday',
+            'crew_needs': 'repair the streetlight'}))
+
+        result = extract_details(report)
+
+        self.assertEqual(result['location'], '23 Pearl St')
+        self.assertEqual(result['when'], 'since Monday')
+        generate.assert_called_once()
+
+    @patch('llm.details.ollama.generate')
+    def test_street_inside_streetlight_is_not_a_location(self, generate):
+        report = 'The streetlight outside my house is broken.'
+        generate.return_value = SimpleNamespace(response=json.dumps({
+            'location': 'street', 'when': None,
+            'crew_needs': 'repair the streetlight'}))
+
+        result = extract_details(report)
+
+        self.assertIsNone(result['location'])
+        generate.assert_called_once()
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -31,7 +31,10 @@ context = """location: Copy the address, street, intersection, road segment, or 
 verbatim. Include the main street and its cross streets. Use one continuous passage,
 keeping spelling, numbers, and directions. Do not include the problem description.
 Use null when no identifiable place is stated: 'here', 'near me', generic objects,
-and redaction placeholders such as [ADDRESS] do not identify a place.
+and redaction placeholders such as [ADDRESS] do not identify a place. A streetlight,
+street light, lamp, or light pole describes the problem, not the location. Never take
+'street' from inside 'streetlight' as a location. If no named address or street is given,
+use null.
 when: Copy a time or date phrase verbatim. Use null if none is stated. Never guess
 a date or treat an address, an amount, or the word 'resolved' as a time.
 crew_needs: A short, nonempty phrase describing the needed work or assistance.
@@ -47,11 +50,43 @@ Report: The leak at 9 Aspen Court is repaired. Another leak needs attention at 2
 Output: {"location": "23 Juniper Drive", "when": null, "crew_needs": "repair the water leak"}
 
 Report: The public gate beside [ADDRESS] will not open.
-Output: {"location": null, "when": null, "crew_needs": "inspect and repair the gate"}"""
+Output: {"location": null, "when": null, "crew_needs": "inspect and repair the gate"}
+
+Report: The streetlight at 23 Pearl St is broken.
+Output: {"location": "23 Pearl St", "when": null, "crew_needs": "repair the streetlight"}
+
+Report: The streetlight outside my house is broken.
+Output: {"location": null, "when": null, "crew_needs": "repair the streetlight"}"""
 
 output_format = """Return only valid JSON with exactly three keys:
 location (string or null), when (string or null), crew_needs (nonempty string).
 Use JSON null without quotes for absent location or time."""
+
+GENERIC_LOCATIONS = {
+    "street", "st", "road", "rd", "avenue", "ave", "boulevard", "blvd",
+    "drive", "dr", "streetlight", "street light", "light", "lamp",
+    "street lamp", "light pole", "sidewalk", "intersection", "corner",
+    "here", "there", "near me", "my house", "outside my house",
+}
+
+
+def is_generic_location(value):
+    normalized = " ".join(re.findall(r"[a-z0-9]+", value.casefold()))
+    return normalized in GENERIC_LOCATIONS
+
+
+def copy_from_report(report, value):
+    """Find an extracted phrase without case sensitivity and preserve the report's spelling."""
+    value = value.strip()
+    if not value:
+        return None
+    pattern = re.escape(value)
+    if value[0].isalnum():
+        pattern = r"(?<!\w)" + pattern
+    if value[-1].isalnum():
+        pattern += r"(?!\w)"
+    match = re.search(pattern, report, re.IGNORECASE)
+    return match.group(0) if match else None
 
 
 def build_prompt(report):
@@ -82,13 +117,19 @@ def extract_details(report):
                 value = answer[key]
                 if isinstance(value, str):
                     value = value.strip()
-                    if value.lower() in ("", "null", "none"):
+                    if value.casefold() in ("", "null", "none"):
                         value = None
                 if value is not None:
                     if not isinstance(value, str):
                         errors.append(f"{key} must be a string or null.")
-                    elif value not in report:
-                        errors.append(f"{key} value {value!r} is not copied from the report.")
+                    elif key == "location" and is_generic_location(value):
+                        value = None
+                    else:
+                        copied = copy_from_report(report, value)
+                        if copied is None:
+                            errors.append(f"{key} value {value!r} is not copied from the report.")
+                        else:
+                            value = copied
                 answer[key] = value
 
             crew = answer["crew_needs"]
@@ -115,7 +156,9 @@ Previous answer: {output.response}
 Problems: {' '.join(errors)}
 Report: {report}
 Copy the current problem's location as ONE EXACT SUBSTRING of the report.
-Keep the main street, address, or named landmark, including streets near a reported object.
+Match the report's capitalization exactly. Keep the main street, address, or named
+landmark, including streets near a reported object. A streetlight, street light, lamp,
+or light pole is not a location. Never take 'street' from inside 'streetlight'.
 Do not add Street or St, change spelling, rearrange words, or use a resolved location.
 Use null if there is no named place or address; generic objects and [ADDRESS] are not places.
 Copy an actual time phrase exactly, or use null if no time is stated.
