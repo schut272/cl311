@@ -172,8 +172,18 @@ def translate_inbound(message):
         return {"language": "English", "english": message, "back_translation": None}
 
     english = first["text"]
-    second = ask(f"Translate to {language}.", english)
-    return {"language": language, "english": english, "back_translation": second["text"]}
+    # The LLM sometimes names the language but copies a short message unchanged instead of translating it.
+    for _ in range(2):
+        if english.strip().casefold() != message.strip().casefold():
+            break
+        english = ask(f"Translate this {language} message into English. Write the English text.", message)["text"]
+    # The back-translation is only shown so a resident can confirm the message. If the LLM cannot
+    # give one (it sometimes fails on short questions), the English translation is still good.
+    try:
+        back_translation = ask(f"Translate to {language}.", english)["text"]
+    except ValueError:
+        back_translation = None
+    return {"language": language, "english": english, "back_translation": back_translation}
 
 
 

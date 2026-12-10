@@ -49,6 +49,11 @@ STATUS_WORDS = re.compile(
     r"is it fixed|has it been fixed|been fixed)\b")
 # A short answer that gives a place, such as "It's at 1520 S 38th St."
 GIVES_PLACE = re.compile(r"^(it'?s|it is|at|on|near|by|located|the (location|address) is)\b")
+# A correction of an earlier place, such as "Sorry, I made a mistake. It's on S 21st St, not 19th."
+CORRECTION = re.compile(r"\b(sorry|my mistake|made a mistake|correction|i meant|actually|wrong (address|location|street|place))\b"
+                        r"|,\s*not\s+\S+[.!]?$")
+# Words that point back at the problem already reported, so the message is not a new problem.
+POINTS_BACK = re.compile(r"\b(it'?s|it is|the (address|location|place) is)\b|\bnot\b")
 # Match the entire follow-up. A new problem that also mentions a time must
 # still go through the usual intent classifier.
 TIME_UPDATE = re.compile(
@@ -122,6 +127,10 @@ def rule_intent(text, ticket, english):
         return "status"
     if ticket is not None and not ticket.get("location") and GIVES_PLACE.search(lower):
         return "add_detail"
+    # "Sorry, it's on S 21st St, not 19th." corrects the place of the ticket being discussed;
+    # it is not a new problem. add_detail_reply() still refuses anyone who did not report it.
+    if ticket is not None and CORRECTION.search(lower) and POINTS_BACK.search(lower) and PLACE_WORDS.search(text):
+        return "add_detail"
     return None
 
 
@@ -183,7 +192,8 @@ def details_from_followup(ticket, text):
     if not details.get("location"):
         match = PLACE_AFTER.search(text.strip())
         if match and PLACE_WORDS.search(match.group(1)):
-            details["location"] = match.group(1).strip()
+            # Drop the wrong place a correction names after "not": "S 21st St, not 19th" -> "S 21st St".
+            details["location"] = re.sub(r",?\s+not\s+.*$", "", match.group(1)).strip()
     return details
 
 
