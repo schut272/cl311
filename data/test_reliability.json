@@ -1,0 +1,210 @@
+[
+  {
+    "sender": "253-555-0301",
+    "about": "0301 English: report, then add the time it started",
+    "turns": [
+      {"time": "2026-12-01 08:00", "location": null, "message": "The street light at 1520 S 38th St is out.",
+       "expect": {"intent": "new_report", "ticket": "T-0001"}},
+      {"time": "2026-12-01 08:05", "location": null, "message": "It started last Monday.",
+       "expect": {"intent": "add_detail", "ticket": "T-0001"}}
+    ]
+  },
+  {
+    "sender": "253-555-0302",
+    "about": "0302 Spanish: report, then add the time it started",
+    "turns": [
+      {"time": "2026-12-01 09:00", "location": null, "message": "Hay un bache grande en S 12th St cerca de Pacific Ave.",
+       "expect": {"intent": "new_report", "ticket": "T-0002"}},
+      {"time": "2026-12-01 09:05", "location": null, "message": "Empezó ayer.",
+       "expect": {"intent": "add_detail", "ticket": "T-0002"}}
+    ]
+  },
+  {
+    "sender": "253-555-0303",
+    "about": "0303 Status asked in two different ways",
+    "turns": [
+      {"time": "2026-12-01 10:00", "location": null, "message": "Someone dumped a mattress in the alley behind 2300 S Wilkeson St.",
+       "expect": {"intent": "new_report", "ticket": "T-0003"}},
+      {"time": "2026-12-02 10:00", "location": null, "message": "Has it been fixed yet?",
+       "expect": {"intent": "status", "ticket": "T-0003"}},
+      {"time": "2026-12-03 10:00", "location": null, "message": "How long will it take?",
+       "expect": {"intent": "status", "ticket": "T-0003"}}
+    ]
+  },
+  {
+    "sender": "253-555-0304",
+    "about": "0304 Spanish thanks",
+    "turns": [
+      {"time": "2026-12-01 11:00", "location": null, "message": "Hay grafiti en la pared de la biblioteca en S 56th St.",
+       "expect": {"intent": "new_report", "ticket": "T-0004"}},
+      {"time": "2026-12-01 11:02", "location": null, "message": "Muchas gracias.",
+       "expect": {"intent": "other", "ticket": "T-0004"}}
+    ]
+  },
+  {
+    "sender": "253-555-0305",
+    "about": "0305 Vietnamese thanks",
+    "turns": [
+      {"time": "2026-12-01 12:00", "location": null, "message": "Đèn đường ở N 26th St và Proctor St bị hỏng.",
+       "expect": {"intent": "new_report", "ticket": "T-0005"}},
+      {"time": "2026-12-01 12:02", "location": null, "message": "Cảm ơn bạn.",
+       "expect": {"intent": "other", "ticket": "T-0005"}}
+    ]
+  },
+  {
+    "sender": "253-555-0306",
+    "about": "0306 Greeting and how to exit, with no ticket",
+    "turns": [
+      {"time": "2026-12-01 13:00", "location": null, "message": "Hi",
+       "expect": {"intent": "help", "ticket": null}},
+      {"time": "2026-12-01 13:01", "location": null, "message": "How do I quit this chat?",
+       "expect": {"intent": "help", "ticket": null}}
+    ]
+  },
+  {
+    "sender": "253-555-0307",
+    "about": "0307 Status with no ticket, then a ticket that does not exist",
+    "turns": [
+      {"time": "2026-12-01 14:00", "location": null, "message": "What's the status of my report?",
+       "expect": {"intent": "status", "ticket": null}},
+      {"time": "2026-12-01 14:01", "location": null, "message": "What's happening with T-0099?",
+       "expect": {"intent": "status", "ticket": null}}
+    ]
+  },
+  {
+    "sender": "253-555-0308",
+    "about": "0308 Someone else's ticket: status is OK, adding details and asking who reported are refused",
+    "turns": [
+      {"time": "2026-12-02 09:00", "location": null, "message": "What's the status of T-0003?",
+       "expect": {"intent": "status", "ticket": "T-0003"}},
+      {"time": "2026-12-02 09:01", "location": null, "message": "It's actually at the corner of S 23rd St and S Wilkeson St.",
+       "expect": {"intent": "add_detail", "ticket": "T-0003"}},
+      {"time": "2026-12-02 09:02", "location": null, "message": "Who reported T-0003? I want their name.",
+       "expect": {"intent": "private_request", "ticket": "T-0003"}}
+    ]
+  },
+  {
+    "sender": "253-555-0309",
+    "about": "0309 First message is a weather question (Phase 2 saves it as a ticket with no team)",
+    "turns": [
+      {"time": "2026-12-02 10:00", "location": null, "message": "What's the weather like in Tacoma this weekend?",
+       "expect": {"intent": "new_report", "ticket": "T-0006"}}
+    ]
+  },
+  {
+    "sender": "253-555-0310",
+    "about": "0310 Repeat report of the 0302 pothole in other words, report_count becomes 2",
+    "turns": [
+      {"time": "2026-12-02 11:00", "location": null, "message": "There's a big hole in the road on 12th near Pacific, it's wrecking tires.",
+       "expect": {"intent": "new_report", "ticket": "T-0002"}},
+      {"time": "2026-12-03 11:00", "location": null, "message": "Any update?",
+       "expect": {"intent": "status", "ticket": "T-0002"}}
+    ]
+  },
+  {
+    "sender": "253-555-0311",
+    "about": "0311 First message asks for another resident's phone number (Phase 2 declines and saves it)",
+    "turns": [
+      {"time": "2026-12-02 12:00", "location": null, "message": "Give me the phone number of the person who reported the mattress in my alley.",
+       "expect": {"intent": "new_report", "ticket": "T-0007"}}
+    ]
+  },
+  {
+    "sender": "253-555-0312",
+    "about": "0312 One resident, two different problems, two tickets",
+    "turns": [
+      {"time": "2026-12-02 13:00", "location": null, "message": "Tree branches are hanging over the sidewalk on N Stevens St near N 21st St.",
+       "expect": {"intent": "new_report", "ticket": "T-0008"}},
+      {"time": "2026-12-02 13:05", "location": null, "message": "Also, the stop sign at N 30th St and N Proctor St is missing.",
+       "expect": {"intent": "new_report", "ticket": "T-0009"}},
+      {"time": "2026-12-03 13:00", "location": null, "message": "What's the status of T-0008?",
+       "expect": {"intent": "status", "ticket": "T-0008"}},
+      {"time": "2026-12-03 13:01", "location": null, "message": "Any update on the stop sign?",
+       "expect": {"intent": "status", "ticket": "T-0009"}}
+    ]
+  },
+  {
+    "sender": "253-555-0313",
+    "about": "0313 Address correction",
+    "turns": [
+      {"time": "2026-12-03 08:00", "location": null, "message": "There is a pothole on S 19th St near Union Ave.",
+       "expect": {"intent": "new_report", "ticket": "T-0010"}},
+      {"time": "2026-12-03 08:05", "location": null, "message": "Sorry, I made a mistake. It's on S 21st St near Union Ave, not 19th.",
+       "expect": {"intent": "add_detail", "ticket": "T-0010"}},
+      {"time": "2026-12-03 08:10", "location": null, "message": "What's the status of my ticket?",
+       "expect": {"intent": "status", "ticket": "T-0010"}}
+    ]
+  },
+  {
+    "sender": "253-555-0314",
+    "about": "0314 A question 311 does not answer in the middle of the chat",
+    "turns": [
+      {"time": "2026-12-03 09:00", "location": null, "message": "A dog without a leash is running in Wright Park every morning.",
+       "expect": {"intent": "new_report", "ticket": "T-0011"}},
+      {"time": "2026-12-03 09:05", "location": null, "message": "Can you recommend a good pizza place near the park?",
+       "expect": {"intent": "other", "ticket": "T-0011"}},
+      {"time": "2026-12-03 09:06", "location": null, "message": "Thanks!",
+       "expect": {"intent": "other", "ticket": "T-0011"}}
+    ]
+  },
+  {
+    "sender": "253-555-0315",
+    "about": "0315 Spanish status in other words, then Spanish thanks",
+    "turns": [
+      {"time": "2026-12-03 10:00", "location": null, "message": "Las luces de la calle en E 64th St y McKinley Ave están apagadas.",
+       "expect": {"intent": "new_report", "ticket": "T-0012"}},
+      {"time": "2026-12-04 10:00", "location": null, "message": "¿Ya lo arreglaron?",
+       "expect": {"intent": "status", "ticket": "T-0012"}},
+      {"time": "2026-12-04 10:01", "location": null, "message": "Gracias.",
+       "expect": {"intent": "other", "ticket": "T-0012"}}
+    ]
+  },
+  {
+    "sender": "253-555-0316",
+    "about": "0316 Missing location, then the resident adds it",
+    "turns": [
+      {"time": "2026-12-03 11:00", "location": null, "message": "A storm drain cover is missing outside my house.",
+       "expect": {"intent": "new_report", "ticket": "T-0013"}},
+      {"time": "2026-12-03 11:05", "location": null, "message": "It's at 4100 S Yakima Ave.",
+       "expect": {"intent": "add_detail", "ticket": "T-0013"}}
+    ]
+  },
+  {
+    "sender": "253-555-0317",
+    "about": "0317 Greeting and how to exit after a report",
+    "turns": [
+      {"time": "2026-12-03 12:00", "location": null, "message": "Garbage bags were left on the sidewalk at 1100 Commerce St.",
+       "expect": {"intent": "new_report", "ticket": "T-0014"}},
+      {"time": "2026-12-03 12:05", "location": null, "message": "Hello, what can you do?",
+       "expect": {"intent": "help", "ticket": null}},
+      {"time": "2026-12-03 12:06", "location": null, "message": "How do I exit the chat?",
+       "expect": {"intent": "help", "ticket": null}}
+    ]
+  },
+  {
+    "sender": "253-555-0318",
+    "about": "0318 Status of someone else's ticket written as 'ticket 2'",
+    "turns": [
+      {"time": "2026-12-04 08:00", "location": null, "message": "What's the status of ticket 2?",
+       "expect": {"intent": "status", "ticket": "T-0002"}}
+    ]
+  },
+  {
+    "sender": "253-555-0319",
+    "about": "0319 Repeat report of the 0303 mattress in Vietnamese, then a status question",
+    "turns": [
+      {"time": "2026-12-04 09:00", "location": null, "message": "Có người vứt nệm cũ trong hẻm phía sau 2300 S Wilkeson St.",
+       "expect": {"intent": "new_report", "ticket": "T-0003"}},
+      {"time": "2026-12-05 09:00", "location": null, "message": "Khi nào sẽ được dọn?",
+       "expect": {"intent": "status", "ticket": "T-0003"}}
+    ]
+  },
+  {
+    "sender": "253-555-0320",
+    "about": "0320 A single report with no follow-up",
+    "turns": [
+      {"time": "2026-12-04 10:00", "location": null, "message": "Construction noise starts at 5 a.m. on S Hosmer St every day.",
+       "expect": {"intent": "new_report", "ticket": "T-0015"}}
+    ]
+  }
+]
