@@ -28,7 +28,9 @@ else:
 PLACEHOLDERS = {"names": "[NAME]", "phones": "[PHONE]", "emails": "[EMAIL]"}
 # The LLM sometimes lists these words as names. They are never names, so never hide them.
 NOT_NAMES = ["someone", "somebody", "anyone", "everyone", "nobody", "neighbor", "neighbors",
-             "owner", "resident", "residents", "we", "they", "i", "me", "my"]
+             "owner", "resident", "residents", "we", "they", "i", "me", "my",
+             # Greetings and polite words at the start of a chat message are not names.
+             "hi", "hello", "hey", "dear", "thanks", "thank you", "sorry", "please", "bye", "goodbye"]
 
 # Patterns the code always hides, even if the LLM misses them.
 EMAIL_PATTERN = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
