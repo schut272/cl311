@@ -10,7 +10,7 @@ Input:
 Output (dict):
     reply (str or None): the reply in the resident's language, or None if the message is a new report.
                          For a new report, main.py runs the normal Phase 2 path with "inbound".
-    intent (str): status, add_detail, private_request, new_report or other.
+    intent (str): status, add_detail, private_request, new_report, list_tickets or other.
     ticket_id (str or None): the ticket the follow-up is about.
     inbound (dict or None): the result of translate_inbound(), passed on to the Phase 2 path.
 
@@ -36,11 +36,30 @@ INTENTS = ["status", "add_detail", "private_request", "new_report", "other"]
 # A ticket number written as T-0003, T-3, T3, ticket 3 or ticket #3.
 TICKET_ID = re.compile(r"\b(?:t-?\s*|ticket\s*(?:number\s*|no\.?\s*)?#?\s*)(\d{1,4})\b", re.IGNORECASE)
 
-WELCOME = ("Hi! I'm the Tacoma FIRST 311 assistant. I can help you report a city problem, such as a pothole "
-           "or a street light that is out, check the status of your ticket (for example: \"What's the status "
-           "of T-0003?\"), or add details to your report, such as its location. Type quit to end the chat.")
+WELCOME = (
+    "Hi! I'm the Tacoma FIRST 311 assistant. "
+    "I can help you report a city problem, such as a pothole "
+    "or a street light that is out, check the status of your ticket "
+    '(for example: "What is the status of T-0003?"), '
+    "view all your tickets, or add details to an existing report. "
+    'Type "show me my tickets" to view your tickets, '
+    "or type quit to end the chat."
+)
 GREETING = re.compile(r"^(hi|hello|hey|good (morning|afternoon|evening)|help|what can you do|how does this work)\b")
 EXIT_QUESTION = re.compile(r"\bhow (do|can) i (exit|quit|leave|stop|end)\b|\b(exit|quit|end) (this|the) (chat|conversation)\b")
+# Recognize requests to view a resident's own tickets.
+LIST_TICKETS = re.compile(
+    r"(?:please\s+)?(?:"
+    r"(?:(?:can|could|would) you )?"
+    r"(?:show|list|display|give) (?:me )?"
+    r"(?:all (?:of )?)?my (?:open )?(?:tickets|reports)"
+    r"|(?:all (?:of )?)?my (?:open )?(?:tickets|reports)"
+    r"|what are my (?:open )?(?:tickets|reports)"
+    r"|how many (?:open )?(?:tickets|reports) do i have"
+    r"|what (?:issues|problems) have i reported"
+    r")(?: please)?",
+    re.IGNORECASE
+)
 NO_TICKET_FOR_PHONE = ("I could not find a ticket for this phone number. If you reported the problem from a "
                        "different phone, please send your ticket number, such as T-0003. To report a new "
                        "problem, please describe it and where it is.")
@@ -95,6 +114,52 @@ def city_tickets_of(tickets, sender):
     if not sender:
         return []
     return [t for t in tickets if t.get("team") and sender in senders_of(t)]
+
+
+# Display a summary of the resident's own tickets.
+def list_tickets_reply(tickets, sender, open_only=False):
+    own_tickets = city_tickets_of(tickets, sender)
+
+    # Allow residents to request only their open tickets.
+    if open_only:
+        own_tickets = [
+            ticket for ticket in own_tickets
+            if ticket.get("status") == "open"
+        ]
+
+    ticket_type = "open city service" if open_only else "city service"
+
+    if not own_tickets:
+        return (
+            f"You do not have any {ticket_type} tickets. "
+            "To report a new problem, please describe the issue "
+            "and its location."
+        )
+
+    count = len(own_tickets)
+    label = "ticket" if count == 1 else "tickets"
+
+    lines = [f"You have {count} {ticket_type} {label}."]
+
+    # Display only the information needed to identify each ticket.
+    for ticket in own_tickets:
+        ticket_id = ticket["id"]
+        team = TEAM_NAMES.get(ticket.get("team"), "Tacoma FIRST 311")
+        location = ticket.get("location") or "Location needed"
+        status = ticket.get("status", "unknown")
+        status = status.replace("_", " ").capitalize()
+
+        lines.append(
+            f"{ticket_id} | {status} | {team} | "
+            f"Location: {location}"
+        )
+
+    lines.append(
+        "You can ask for the status of a specific ticket "
+        "by using its ticket number."
+    )
+
+    return "\n".join(lines)
 
 
 def mentioned_ticket(tickets, text):
@@ -254,8 +319,28 @@ def handle_followup(report, history):
             save_data("tickets.json", tickets)
         history.append({"role": "user", "content": text})
         history.append({"role": "assistant", "content": english_reply})
-        return {"reply": reply, "intent": intent, "ticket_id": ticket["id"] if ticket else None,
-                "inbound": inbound}
+
+        return {
+            "reply": reply,
+            "intent": intent,
+            "ticket_id": ticket["id"] if ticket else None,
+            "inbound": inbound
+        }
+
+    # Allow residents to view their previously submitted tickets.
+    overview_request = " ".join(
+        inbound["english"].strip(" .!?").split()
+    )
+
+    if LIST_TICKETS.fullmatch(overview_request):
+        open_only = bool(
+            re.search(r"\bopen\b", overview_request, re.IGNORECASE)
+        )
+
+        return answer(
+            list_tickets_reply(tickets, sender, open_only),
+            "list_tickets"
+        )
 
     # Help, greetings and "how do I exit?" need no ticket, so none is created.
     if EXIT_QUESTION.search(lower):
