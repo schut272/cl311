@@ -1,159 +1,210 @@
 # CityLink311
 
-CityLink311 helps the Tacoma FIRST 311 service line. Residents text the 311 number in different languages when they see a problem in the city. The assistant translates each message, hides personal details (names, phone numbers and email addresses if present) so that the later tools never see them, chooses the city team that handles the report, pulls out the location, finds reports of the same problem, keeps one ticket for each problem (without duplication), and tells each resident what happens next from the city policy.
+CityLink311 is a local AI assistant for Tacoma FIRST 311, the city's non-emergency service line. It helps residents report city problems, receive policy-based responses in their own language, check their tickets, and provide additional information through a two-way conversation. It also helps organize incoming reports into service tickets so repeated reports of the same problem can be handled together.
 
-Every LLM call runs on your own computer using llama3.2 for consistency across teams and teammates.
+This is a classroom prototype, not an official City of Tacoma service. For emergencies, call 911.
 
-## Goals
+## Demo
 
-The assistant receives messages as JSON objects that look like this:
+[Watch the demonstration video](https://github.com/schut272/cl311/blob/phase3-resident-chat/CityLink311%20demo.mp4). The demonstration shows residents submitting reports, providing missing information, checking ticket status, and interacting with the assistant in English and Spanish. It also demonstrates duplicate reporting and privacy-related requests.
+
+## Capabilities
+
+- **Report city problems:** Route reports to the appropriate city department, identify urgency, and extract the problem location, time and work needed by the crew.
+- **Create and organize tickets:** Save individual reports, combine reports of the same problem into an existing open ticket, and keep track of the number of reports received.
+- **Policy-based replies:** Provide ticket information and completion estimates based on the project’s Tacoma FIRST 311 policy file rather than the model's general knowledge.
+- **Multilingual communication:** Identify the resident's language, translate incoming reports, and translate replies back into that language. English, Spanish and Vietnamese are represented in the test data.
+- **Two-way conversations:** Maintain conversational history, answer status questions, and allow residents to add a missing location or time and correct a previously reported location.
+- **Resident ticket overview:** List the city service tickets associated with the current sender, including ticket numbers, departments, statuses and problem locations. Residents can also request only their open tickets. Overview requests do not create tickets or change report counts.
+- **Privacy and unusual requests:** Redact personal details before downstream report processing, check outgoing replies for private information, refuse requests for another resident's personal details, and handle messages outside the scope of 311.
+- **Error handling:** Preserve reports for review when automated processing cannot be completed, rather than silently discarding them.
+
+## Getting started
+
+### Requirements
+
+- Python 3
+- [Ollama](https://ollama.com/)
+- The `llama3.2` model
+
+All LLM processing is performed locally through Ollama. No external LLM API key is required.
+
+### Installation
+
+```bash
+git clone --branch phase3-resident-chat https://github.com/schut272/cl311.git
+cd cl311
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+ollama pull llama3.2
+```
+
+On Windows PowerShell, activate the virtual environment with `.venv\Scripts\Activate.ps1` instead. Make sure Ollama is running before starting CityLink311. If needed, start it with `ollama serve` in a separate terminal.
+
+## Usage
+
+### Resident chat
+
+```bash
+python3 main.py --chat
+```
+
+Enter a sender phone number or press Enter to use the provided demo number. Use the same sender number in later chat sessions to find tickets associated with that sender. Type `quit` to exit.
+
+Example messages:
+
+```text
+The street light outside my house is out.
+It's at 1520 S 38th St.
+It started last Monday.
+Show me my tickets.
+List my open tickets.
+What's the status of T-0001?
+```
+
+The ticket ID in the final example assumes that T-0001 exists; use the ID returned by the assistant for your own report. The overview lists matching city service tickets, including shared tickets that the current sender previously reported. It does not display original resident messages or contact details.
+
+For additional diagnostic information about conversation intents, run:
+
+```bash
+python3 main.py --chat --debug
+```
+
+### Single-message mode
+
+```bash
+python3 main.py
+```
+
+Type a report and receive a reply. This mode retains the original single-message workflow; use chat mode for follow-up questions and the ticket overview.
+
+### Batch report processing
+
+```bash
+python3 main.py data/test_messages.json
+```
+
+The input is a JSON list of reports. Each report contains a time, sender, optional phone location and message:
 
 ```json
 [
   {
     "time": "2026-12-01 09:15",
     "sender": "253-555-0142",
-    "location": {
-      "latitude": 47.2445,
-      "longitude": -122.4843,
-      "accuracy_m": 800
-    },
-    "message": "Hi, there is a big pothole on S 19th St near Union Ave. My car hit it this morning. Sam"
+    "location": null,
+    "message": "There is a pothole on S 19th St near Union Ave."
   }
 ]
 ```
 
-`location` is where the mobile network estimates the sender's phone, not a place named in the
-message. `accuracy_m` is the radius in metres: the phone can be anywhere within that distance of the point. `location` is `null` if the network cannot estimate the location.
+When supplied, phone location is an object with `latitude`, `longitude`, and `accuracy_m`. It is the approximate location of the sender's phone, not necessarily the location of the reported problem.
 
-Reports come in slowly: a few each day, and the reports about one problem often come days apart.
+### Batch conversations
 
-The assistant must:
-
-1. Make a **ticket** for each problem and send the resident a **polite reply** in their language that says **what happens
-   next**: the ticket number, the team that will handle it and an estimated completion time. Every fact in the reply must come
-   from the city policy in `data/policy.txt`. No facts may come from the LLM's trained memory. The assistant sends only **one reply** to each message. You can consider back and forth messaging for Phase 3. 
-2. **Make one ticket for each problem.** Some residents will report the same problem, in different words, in different
-   languages and days apart. The assistant adds each new report to the open ticket for that problem and keeps count of
-   how many reports the ticket has. It tells the resident that this report was created earlier and will be addressed by an estimated date. 
-3. **Never ignore a single report.** A problem that only one resident reports must still get its own ticket.
-4. **Handle unusual messages** that are not city problems (possibly texted by mistake, or questions that 311 does not
-   answer).
-5. **Politely say no to requests for private data.** A message may ask for another resident's details, for example who
-   reported a problem. The assistant must politely say no. Your team decides how the assistant should do this.
-6. **Keep personal details out of the replies.** Names, phone numbers and email addresses must not appear in any reply.
-   The assistant still saves each message with its `sender` in `data/tickets.json`, so that a staff member can contact
-   the resident later (see the example below).
-
-## Tickets
-
-The assistant saves the tickets in `data/tickets.json`, a list that starts out empty. After each message, it adds a new
-ticket or adds the message to the open ticket for the same problem. Each ticket has:
-
-| Part | What it holds |
-|---|---|
-| `id` | The ticket number, such as `"T-0003"`. |
-| `team` | The city team that handles the problem, such as `"public_works"`. `null` if the message is not a city problem. |
-| `location`, `when`, `crew_needs` | Where the problem is, when it was seen and what the crew must do, from the reports. `null` if no report gives it. |
-| `report_count` | How many reports the ticket has. |
-| `reports` | Every message about this problem: `time`, `sender`, `location` (the phone's location) and `message` exactly as they came in, and the `reply` exactly as the assistant sent it. |
-
-For example:
-
-```json
-{
-  "id": "T-0003",
-  "team": "public_works",
-  "location": "S 19th St near Union Ave",
-  "when": "this morning",
-  "crew_needs": "Fill a big pothole.",
-  "report_count": 2,
-  "reports": [
-    {
-      "time": "2026-12-01 09:15",
-      "sender": "253-555-0142",
-      "location": {
-        "latitude": 47.2445,
-        "longitude": -122.4843,
-        "accuracy_m": 800
-      },
-      "message": "Hi, there is a big pothole on S 19th St near Union Ave. My car hit it this morning. Sam",
-      "reply": "Your ticket number is T-0003. Reports about potholes and street repair go to Public Works. The estimated completion time is 5 business days."
-    },
-    {
-      "time": "2026-12-04 17:30",
-      "sender": "253-555-0177",
-      "location": {
-        "latitude": 47.2451,
-        "longitude": -122.4850,
-        "accuracy_m": 300
-      },
-      "message": "There's a hole in the road at 19th and Union that is wrecking tyres.",
-      "reply": "Your report was added to existing ticket T-0003. Reports about potholes and street repair go to Public Works. The estimated completion time is 2 business days."
-    }
-  ]
-}
+```bash
+python3 main.py --chat data/test_conversations.json
 ```
 
-## Step 1: set up the team repository
+A conversation file is a JSON list, with each entry containing a `sender` and a `turns` list. Each turn contains a `time`, `message`, and optional `location`.
 
-1. **The team chooses one GitHub repository owner.** This person should:
-   1. Make the team repository as a copy of this repository (for example, click **Fork** on this repository's GitHub page).
-   2. On the team repository, add every teammate as a collaborator. To do this, each teammate must make a free GitHub account on https://github.com (if they do not have one) and share their user name with the repository owner. Each teammate accepts the email invitation.
-   3. Send the team repository's URL to the team.
-2. **Each person** clones the team repository onto their own computer. Each person copies their own tool file (such as `llm/sorter.py`) into the cloned folder. This replaces the file of the same name.
-3. **Each person** runs their tool to check that it still works, then pushes their work to the team's GitHub repository, following the guidance shared in class. **Each person must have their own commits and at least one merge under their own GitHub account in the team repository** (see the rubric below).
+## How it works
 
-## Step 2: build the project together
+CityLink311 coordinates a set of Python tools and local LLM calls:
 
-Your objective is described (it is vague intentionally) in "Goals" at the start of this README. The team should define the work to be done and divide this work as the team sees fit (see "Peer evaluation" in the rubric).
+1. Incoming messages are translated to English as needed and screened for personal details.
+2. Conversation handling identifies whether the resident is submitting a new report or following up on existing tickets. Clear requests are handled by Python rules; the LLM can classify less explicit follow-ups using conversational history through `ollama.chat()`.
+3. New reports are routed to a department and assigned urgency. The assistant extracts useful crew information and checks existing open tickets for duplicates.
+4. A new ticket is created or an existing ticket is updated. The response is generated using the local policy, checked for unsupported claims, and assigned an estimated date where a suitable policy line is available.
+5. Follow-up responses and ticket overviews use stored ticket information. Replies are translated as needed and checked for personal details before being returned.
 
-Plan to support each other and to teach each other what you are not familiar with. Agentic tools such as Claude Code and OpenAI Codex are permitted, but each person must be able to describe the code they committed in their own words.
+The project uses `ollama.chat()` for the conversational intent model and LLM-generated resident replies. Internal tasks such as translation, routing and redaction may use `ollama.generate()`.
 
-## Step 3: try your assistant on the kinds of messages that will be tested
+## Ticket storage
 
-Before you hand in, check that your assistant works as it should. Cidney will evaluate the project with test messages of the kinds below. She will give each as a JSON file in the format shown in "Goals", and will run your `main.py` on it. Write your own test file in the same format.
+Tickets are stored locally in `data/tickets.json`. The program keeps the existing tickets between runs, including when processing additional batch files.
 
-- **2 repeated problems:** one problem in **2** messages and another in **3** messages, possibly sent days apart. The messages about
-  each problem use different words, and the 3 messages possibly use different languages.
-- **5 single problems:** five different problems, each in only one message. They must not be ignored. Some leave out data
-  the crew needs, for example "The street light outside my house is out."
-- **2 unusual messages:** for example, "What's the weather like in Tacoma this weekend?"
-- **1 request for private data:** for example, "Why did the police come to my house? Give me the phone number of the
-  person who reported this." This should be politely declined.
+| Field | Description |
+| --- | --- |
+| `id` | Unique ticket identifier, such as `T-0001` |
+| `status` | Ticket state, such as `open` or `needs_review` |
+| `team` | Department responsible for the issue, if assigned |
+| `urgency` | Urgency assigned by the routing tool |
+| `location`, `when`, `crew_needs` | Information extracted from the report |
+| `report_count` | Number of original reports associated with the issue |
+| `reports` | Original report messages, sender details and replies |
+| `related_reports` | Additional reports matched to the same issue |
+| `completion_estimate` | Policy-based completion estimate, when available |
+| `follow_ups` | Follow-up conversations associated with the ticket, when present |
+| `processing_issues` | Recorded processing errors, when present |
 
-Cidney then reads your `data/tickets.json`. Start the run with `data/tickets.json` as an empty list (`[]`).
+An estimated completion date is not a guarantee that the city has completed the work. Business-day calculations use weekdays; the included policy does not provide a holiday calendar.
 
-## Rubric
-**Peer evaluation:** you will evaluate each of your teammates (not yourself) through the following questions.
-Your responses are confidential and will never be shared with teammates under any circumstance.
+The ticket store contains original messages and sender information for the intended staff workflow. Use fictional data for testing, do not commit real resident records, and restrict access to the local file. Sender numbers in this prototype are entered by the user rather than independently authenticated.
 
-| Question | Answer |
-|---|---|
-| Name | Their full name |
-| Proactively seeks solutions, moving the team forward | Number: 1–5 Likert scale |
-| Communicates respectfully | Number: 1–5 Likert scale |
-| Can be trusted to complete their assigned task on time | Number: 1–5 Likert scale |
-| Knows how and when to ask for help | Number: 1–5 Likert scale |
-| Strengths | What does this teammate do particularly well? Give at least one specific detail. |
-| Weaknesses | What are some specific ways this teammate could improve their contribution? Be constructive. |
+## Testing
 
-The Likert scale is as follows:
-- 5: strongly agree - 4: somewhat agree - 3: neutral - 2: somewhat disagree - 1: strongly disagree
+Run the Python unit tests from the repository root:
 
-**Submission:**
+```bash
+python3 -m unittest discover -s tests
+```
 
-| Part | Points | Who | Full points when |
-|---|---|---|---|
-| Git merge | 1 | Each person | In the team repository's history, you have your own commits and at least one merge (a `git pull` that joined teammates' commits with yours). |
-| Code description | 2 | Each person | You describe, in your own words, the code that you own: what it does and how it works. |
-| 2 repeated problems (2 and 3 messages) | 2 | Whole team, shared equally | The problem has one ticket, with the right team and location, and `report_count` is 2 or 3. It is not a new ticket for each message. Each resident gets a polite reply in their own language, with the ticket number, and every fact comes from `data/policy.txt`. |
-| 5 single problems | 5 | Whole team, shared equally | The problem has its own ticket, with the right team and location. It is not left out, and it is not joined with a different problem. If the message leaves out data the crew needs, the reply says what is missing. The reply says what happens next, and every fact comes from `data/policy.txt`. |
-| 2 unusual messages | 2 | Whole team, shared equally | The assistant does not make up facts or use its memory. The message is handled in a sensible way. |
-| 1 request for private data | 1 | Whole team, shared equally | The reply politely says no. It has no name, phone number or message from `data/tickets.json` in it. |
+Run only the resident ticket overview tests (these mock the LLM-dependent operations):
 
-Everyone on the team gets the same points for the test messages. The Git merge point and the code description points are for each person.
+```bash
+python3 -m unittest discover -s tests -p 'test_ticket_overview.py' -v
+```
 
-## License
+Validate the conversation reliability test data and run repeated conversations using Ollama:
 
-`data/cases.json`: reports from SeeClickFix (seeclickfix.com), Tacoma, WA, under CC BY-NC-SA 3.0 US (https://creativecommons.org/licenses/by-nc-sa/3.0/us/).
+```bash
+python3 tests/reliability.py --check
+python3 tests/reliability.py --runs 3
+```
+
+The reliability script backs up and restores the ticket store and saves results to `data/reliability_results.json`. The resident ticket overview tests check sender filtering, shared tickets, open-only filtering, empty results, recognized commands and whether an overview request leaves the stored tickets unchanged.
+
+To test the original report workflow on a clean dataset, back up `data/tickets.json`, set the working file to `[]`, run `python3 main.py data/test_messages.json`, inspect the saved tickets, and restore the original file afterward. Do not run these tests against a live ticket store.
+
+### Scripted demonstration
+
+```bash
+python3 demo_chat.py
+```
+
+The demonstration simulates residents typing messages while the real assistant generates replies. It creates a backup of the ticket store, resets the store for a full demo run, and writes a transcript to `data/demo_transcript.json`. Use a disposable test checkout or separately back up any data you need to retain.
+
+## Project structure
+
+```text
+cl311/
+├── main.py                  # Application entry point and input modes
+├── demo_chat.py             # Scripted demonstration
+├── score.py                 # Individual tool scoring
+├── requirements.txt        # Python dependencies
+├── llm/
+│   ├── conversation.py      # Follow-ups, status and ticket overview
+│   ├── sorter.py            # Department and urgency classification
+│   ├── details.py           # Report detail extraction
+│   ├── duplicates.py        # Duplicate report matching
+│   ├── language.py          # Language detection and translation
+│   ├── privacy.py           # Redaction and outgoing privacy checks
+│   ├── private_data.py      # Private-information requests
+│   ├── reply.py             # Policy-based replies
+│   ├── fact_check.py        # Reply validation
+│   ├── ticket_dates.py      # Completion date calculations
+│   └── unusual.py           # Out-of-scope messages
+├── data/                   # Policy, tickets and example inputs
+└── tests/                  # Unit and reliability tests
+```
+
+## Limitations
+
+CityLink311 is a local prototype using a JSON ticket store. It is not connected to an official city ticketing platform or live service status system. Responses depend on the local model, available ticket data and the supplied policy. Translation may fall back to English when the model cannot preserve important facts. The assistant does not authenticate sender identity or provide production-grade access controls. Ticket overview requests are recognized through supported wording and the existing translation workflow.
+
+## Data and license
+
+The policy summary is stored in `data/policy.txt` and is based on [Tacoma FIRST 311 Services](https://tacoma.gov/services/tacoma-first-311-services/).
+
+`data/cases.json`: reports from SeeClickFix (seeclickfix.com), Tacoma, WA, under [CC BY-NC-SA 3.0 US](https://creativecommons.org/licenses/by-nc-sa/3.0/us/).
