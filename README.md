@@ -6,8 +6,6 @@ This is a classroom prototype, not an official City of Tacoma service. For emerg
 
 ## Demo
 
-[![Watch the CityLink311 demo](docs/demo-thumbnail.png)](https://github.com/schut272/cl311/blob/phase3-resident-chat/CityLink311%20demo.mp4)
-
 [Watch the demonstration video](https://github.com/schut272/cl311/blob/phase3-resident-chat/CityLink311%20demo.mp4). The demonstration shows residents submitting reports, providing missing information, checking ticket status, and interacting with the assistant in English and Spanish. It also demonstrates duplicate reporting and privacy-related requests.
 
 ## Capabilities
