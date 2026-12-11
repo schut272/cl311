@@ -1,3 +1,7 @@
+
+
+
+
 # CityLink311
 
 CityLink311 is a local AI assistant for Tacoma FIRST 311, the city's non-emergency service line. It helps residents report city problems, receive policy-based responses in their own language, check their tickets, and provide additional information through a two-way conversation. It also helps organize incoming reports into service tickets so repeated reports of the same problem can be handled together.
@@ -5,6 +9,8 @@ CityLink311 is a local AI assistant for Tacoma FIRST 311, the city's non-emergen
 This is a classroom prototype, not an official City of Tacoma service. For emergencies, call 911.
 
 ## Demo
+
+https://github.com/user-attachments/assets/58e53a52-7942-4587-a1c8-1587e310d498
 
 [Watch the demonstration video](https://github.com/schut272/cl311/blob/phase3-resident-chat/CityLink311%20demo.mp4). The demonstration shows residents submitting reports, providing missing information, checking ticket status, and interacting with the assistant in English and Spanish. It also demonstrates duplicate reporting and privacy-related requests.
 
